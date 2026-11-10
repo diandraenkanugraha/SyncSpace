@@ -1,0 +1,49 @@
+@startuml
+skinparam shadowing false
+skinparam dpi 160
+skinparam nodesep 55
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #374151
+skinparam ArrowFontSize 11
+skinparam ClassBackgroundColor #EEF2FF
+skinparam ClassBorderColor #4F46E5
+skinparam ClassHeaderBackgroundColor #C7D2FE
+skinparam EntityBackgroundColor #F5F3FF
+skinparam EntityBorderColor #7C3AED
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #4F46E5
+skinparam RectangleBackgroundColor #F8FAFF
+skinparam RectangleBorderColor #4F46E5
+title Activity Diagram 1 - Registrasi dan Login
+start
+#E5E7EB:[Pengguna] Buka halaman Register;
+#E5E7EB:[Pengguna] Isi nama, email, password;
+#DCFCE7:[Sistem] Validasi input (form + server);
+if (Input valid?) then (ya)
+  #DCFCE7:[Sistem] Kirim data ke Supabase Auth;
+  if (Email belum terdaftar?) then (ya)
+    #DCFCE7:[Sistem] Buat akun dan baris profiles;
+    #DCFCE7:[Sistem] Tampilkan registrasi berhasil;
+  else (tidak)
+    #DCFCE7:[Sistem] Tampilkan error email sudah dipakai;
+    stop
+  endif
+else (tidak)
+  #DCFCE7:[Sistem] Tampilkan error validasi;
+  stop
+endif
+#E5E7EB:[Pengguna] Buka halaman Login;
+#E5E7EB:[Pengguna] Isi email dan password;
+#DCFCE7:[Sistem] Verifikasi kredensial lewat Supabase Auth;
+if (Kredensial benar?) then (ya)
+  #DCFCE7:[Sistem] Buat sesi;
+  #DCFCE7:[Sistem] Arahkan ke Dashboard;
+else (tidak)
+  #DCFCE7:[Sistem] Tampilkan error login;
+  stop
+endif
+stop
+@enduml

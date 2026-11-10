@@ -1,0 +1,43 @@
+@startuml
+skinparam shadowing false
+skinparam dpi 160
+skinparam nodesep 55
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #374151
+skinparam ArrowFontSize 11
+skinparam ClassBackgroundColor #EEF2FF
+skinparam ClassBorderColor #4F46E5
+skinparam ClassHeaderBackgroundColor #C7D2FE
+skinparam EntityBackgroundColor #F5F3FF
+skinparam EntityBorderColor #7C3AED
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #4F46E5
+skinparam RectangleBackgroundColor #F8FAFF
+skinparam RectangleBorderColor #4F46E5
+title Use Case 1 - Guest dan Authenticated User (Autentikasi, Profil, Workspace)
+left to right direction
+actor "Guest" as G
+actor "Authenticated User" as U
+rectangle "SyncSpace" {
+  usecase "UC-01 Lihat Landing Page" as UC01
+  usecase "UC-02 Registrasi" as UC02
+  usecase "UC-03 Login" as UC03
+  usecase "UC-04 Logout" as UC04
+  usecase "UC-05 Kelola Profil dan Tema" as UC05
+  usecase "UC-06 Buat Workspace" as UC06
+  usecase "UC-07 Lihat Dashboard dan Daftar Workspace" as UC07
+  usecase "UC-08 Lihat Notifikasi" as UC08
+}
+G --> UC01
+G --> UC02
+G --> UC03
+U --> UC04
+U --> UC05
+U --> UC06
+U --> UC07
+U --> UC08
+UC03 -[hidden]down- UC04
+@enduml

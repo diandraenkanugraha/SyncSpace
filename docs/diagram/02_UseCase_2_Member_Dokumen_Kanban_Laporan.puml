@@ -1,0 +1,43 @@
+@startuml
+skinparam shadowing false
+skinparam dpi 160
+skinparam nodesep 55
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #374151
+skinparam ArrowFontSize 11
+skinparam ClassBackgroundColor #EEF2FF
+skinparam ClassBorderColor #4F46E5
+skinparam ClassHeaderBackgroundColor #C7D2FE
+skinparam EntityBackgroundColor #F5F3FF
+skinparam EntityBorderColor #7C3AED
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #4F46E5
+skinparam RectangleBackgroundColor #F8FAFF
+skinparam RectangleBorderColor #4F46E5
+title Use Case 2 - Member (Dokumen, Kanban, Kolaborasi, Laporan)
+left to right direction
+actor "Authenticated User" as U
+actor "Member" as M
+U <|-down- M
+rectangle "SyncSpace" {
+  usecase "UC-09 Kelola Dokumen" as UC09
+  usecase "UC-10 Cari Dokumen" as UC10
+  usecase "UC-12 Kelola Task dan Label" as UC12
+  usecase "UC-13 Pindahkan dan Urutkan Task" as UC13
+  usecase "UC-14 Beri Komentar" as UC14
+  usecase "UC-15 Cari dan Filter Task" as UC15
+  usecase "UC-16 Lihat Analytics dan Activity Log" as UC16
+  usecase "UC-17 Ekspor Laporan (CSV/TXT)" as UC17
+}
+M --> UC09
+M --> UC10
+M --> UC12
+M --> UC13
+M --> UC14
+M --> UC15
+M --> UC16
+M --> UC17
+@enduml

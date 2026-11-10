@@ -1,0 +1,69 @@
+@startuml
+skinparam linetype ortho
+skinparam shadowing false
+skinparam dpi 160
+skinparam nodesep 170
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #374151
+skinparam ArrowFontSize 11
+skinparam ClassBackgroundColor #EEF2FF
+skinparam ClassBorderColor #4F46E5
+skinparam ClassHeaderBackgroundColor #C7D2FE
+skinparam EntityBackgroundColor #F5F3FF
+skinparam EntityBorderColor #7C3AED
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #4F46E5
+skinparam RectangleBackgroundColor #F8FAFF
+skinparam RectangleBorderColor #4F46E5
+title ERD 4 - Notifikasi dan Activity Log
+entity profiles {
+  * id : uuid <<PK, FK>>
+  * email : text <<UNIQUE>>
+  --
+  * display_name : text
+  avatar_url : text
+  * theme_preference : text
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity workspaces {
+  * id : uuid <<PK>>
+  --
+  * owner_id : uuid <<FK>>
+  * name : text
+  description : text
+  * type : text
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity notifications {
+  * id : uuid <<PK>>
+  --
+  * recipient_id : uuid <<FK>>
+  workspace_id : uuid <<FK>>
+  * type : text
+  * message : text
+  entity_type : text
+  entity_id : uuid
+  * is_read : boolean
+  * created_at : timestamptz
+}
+entity activity_logs {
+  * id : uuid <<PK>>
+  --
+  * workspace_id : uuid <<FK>>
+  * actor_id : uuid <<FK>>
+  * action : text
+  * entity_type : text
+  * entity_id : uuid
+  metadata : jsonb
+  * created_at : timestamptz
+}
+profiles ||-right-o{ notifications : menerima
+workspaces |o-up-o{ notifications : konteks
+profiles ||-down-o{ activity_logs : pelaku
+workspaces ||-left-o{ activity_logs : mencatat
+@enduml

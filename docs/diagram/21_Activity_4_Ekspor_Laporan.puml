@@ -1,0 +1,37 @@
+@startuml
+skinparam shadowing false
+skinparam dpi 160
+skinparam nodesep 55
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #374151
+skinparam ArrowFontSize 11
+skinparam ClassBackgroundColor #EEF2FF
+skinparam ClassBorderColor #4F46E5
+skinparam ClassHeaderBackgroundColor #C7D2FE
+skinparam EntityBackgroundColor #F5F3FF
+skinparam EntityBorderColor #7C3AED
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #4F46E5
+skinparam RectangleBackgroundColor #F8FAFF
+skinparam RectangleBorderColor #4F46E5
+title Activity Diagram 4 - Ekspor Laporan
+start
+#E5E7EB:[Pengguna] Pilih board dan format (CSV atau TXT);
+#E5E7EB:[Pengguna] Klik tombol Ekspor;
+#FEF3C7:[Controller] Terima permintaan;
+#DCFCE7:[Service] Periksa hak akses ke workspace;
+#DCFCE7:[Service] Ambil task board via Repository;
+#DCFCE7:[Service] Hitung ringkasan (total, selesai, terlambat, persen);
+#DCFCE7:[Service] Pilih ReportExporter sesuai format;
+#EDE9FE:[Exporter] Tulis data ke file (try-catch);
+if (Berhasil menulis?) then (ya)
+  #DBEAFE:[View] Tawarkan file untuk diunduh;
+  #DBEAFE:[View] Tampilkan toast berhasil;
+else (tidak)
+  #DBEAFE:[View] Tampilkan pesan error yang jelas;
+endif
+stop
+@enduml

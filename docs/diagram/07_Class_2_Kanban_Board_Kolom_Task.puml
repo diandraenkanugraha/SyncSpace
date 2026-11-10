@@ -1,0 +1,83 @@
+@startuml
+skinparam linetype ortho
+skinparam shadowing false
+skinparam dpi 160
+skinparam nodesep 170
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #374151
+skinparam ArrowFontSize 11
+skinparam ClassBackgroundColor #EEF2FF
+skinparam ClassBorderColor #4F46E5
+skinparam ClassHeaderBackgroundColor #C7D2FE
+skinparam EntityBackgroundColor #F5F3FF
+skinparam EntityBorderColor #7C3AED
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #4F46E5
+skinparam RectangleBackgroundColor #F8FAFF
+skinparam RectangleBorderColor #4F46E5
+title Class Diagram 2 - Kanban: Board, Kolom, Task
+class Workspace {
+  - id : string
+}
+class User {
+  - id : string
+}
+class Board {
+  - id : string
+  - workspaceId : string
+  - name : string
+  - description : string
+  - createdBy : string
+  - createdAt : Date
+  - updatedAt : Date
+  --
+  + rename(name) : void
+  + addColumn(name) : BoardColumn
+  + removeColumn(columnId) : void
+}
+class BoardColumn {
+  - id : string
+  - boardId : string
+  - name : string
+  - position : number
+  - isDone : boolean
+  --
+  + rename(name) : void
+  + changePosition(position) : void
+}
+class TaskCard {
+  - id : string
+  - columnId : string
+  - title : string
+  - description : string
+  - priority : Priority
+  - dueDate : Date
+  - assigneeId : string
+  - createdBy : string
+  - position : number
+  - createdAt : Date
+  - updatedAt : Date
+  --
+  + updateDetails(title, description) : void
+  + assignTo(userId) : void
+  + setDeadline(date) : void
+  + changePriority(priority) : void
+  + moveToColumn(columnId, position) : void
+  + isOverdue(now, isDone) : boolean
+}
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+Workspace "1" -right-> "0..*" Board : berisi
+Board "1" *-right- "1..*" BoardColumn : memiliki
+BoardColumn "1" -down-> "0..*" TaskCard : berisi
+User "1" -left-> "0..*" TaskCard : pembuat
+User "0..1" -left-> "0..*" TaskCard : assignee
+TaskCard ..left..> Priority
+@enduml

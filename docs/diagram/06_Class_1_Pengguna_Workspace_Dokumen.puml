@@ -1,0 +1,92 @@
+@startuml
+skinparam linetype ortho
+skinparam shadowing false
+skinparam dpi 160
+skinparam nodesep 160
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #374151
+skinparam ArrowFontSize 11
+skinparam ClassBackgroundColor #EEF2FF
+skinparam ClassBorderColor #4F46E5
+skinparam ClassHeaderBackgroundColor #C7D2FE
+skinparam EntityBackgroundColor #F5F3FF
+skinparam EntityBorderColor #7C3AED
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #4F46E5
+skinparam RectangleBackgroundColor #F8FAFF
+skinparam RectangleBorderColor #4F46E5
+title Class Diagram 1 - Pengguna, Workspace, Anggota, Dokumen
+class User {
+  - id : string
+  - email : string
+  - displayName : string
+  - avatarUrl : string
+  - themePreference : ThemePreference
+  - createdAt : Date
+  --
+  + updateProfile(displayName, avatarUrl) : void
+  + changeTheme(theme) : void
+}
+class Workspace {
+  - id : string
+  - name : string
+  - description : string
+  - ownerId : string
+  - type : WorkspaceType
+  - createdAt : Date
+  - updatedAt : Date
+  --
+  + updateDetails(name, description) : void
+  + addMember(userId, role) : WorkspaceMember
+  + removeMember(userId) : void
+  + changeMemberRole(userId, role) : void
+}
+class WorkspaceMember {
+  - id : string
+  - workspaceId : string
+  - userId : string
+  - role : MemberRole
+  - joinedAt : Date
+  --
+  + changeRole(newRole) : void
+}
+class Document {
+  - id : string
+  - workspaceId : string
+  - createdBy : string
+  - title : string
+  - content : string
+  - category : string
+  - createdAt : Date
+  - updatedAt : Date
+  --
+  + updateTitle(title) : void
+  + updateContent(content) : void
+  + setCategory(category) : void
+}
+enum ThemePreference {
+  LIGHT
+  DARK
+  SYSTEM
+}
+enum WorkspaceType {
+  PERSONAL
+  GROUP
+}
+enum MemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+User "1" ---left---> "0..*" Workspace : memiliki
+User "1" -up-> "0..*" WorkspaceMember : bergabung
+Workspace "1" -up-> "1..*" WorkspaceMember : beranggotakan
+Workspace "1" -down-> "0..*" Document : berisi
+User "1" -down-> "0..*" Document : pembuat
+User ..right..> ThemePreference
+Workspace ..left..> WorkspaceType
+WorkspaceMember ..right..> MemberRole
+@enduml

@@ -1,0 +1,81 @@
+@startuml
+skinparam linetype ortho
+skinparam shadowing false
+skinparam dpi 160
+skinparam nodesep 170
+skinparam ranksep 65
+skinparam classAttributeIconSize 0
+skinparam roundcorner 8
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #374151
+skinparam ArrowFontSize 11
+skinparam ClassBackgroundColor #EEF2FF
+skinparam ClassBorderColor #4F46E5
+skinparam ClassHeaderBackgroundColor #C7D2FE
+skinparam EntityBackgroundColor #F5F3FF
+skinparam EntityBorderColor #7C3AED
+skinparam UsecaseBackgroundColor #EEF2FF
+skinparam UsecaseBorderColor #4F46E5
+skinparam RectangleBackgroundColor #F8FAFF
+skinparam RectangleBorderColor #4F46E5
+title ERD 2 - Kanban: Board, Kolom, Task
+entity profiles {
+  * id : uuid <<PK, FK>>
+  * email : text <<UNIQUE>>
+  --
+  * display_name : text
+  avatar_url : text
+  * theme_preference : text
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity workspaces {
+  * id : uuid <<PK>>
+  --
+  * owner_id : uuid <<FK>>
+  * name : text
+  description : text
+  * type : text
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity boards {
+  * id : uuid <<PK>>
+  --
+  * workspace_id : uuid <<FK>>
+  * created_by : uuid <<FK>>
+  * name : text
+  description : text
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity board_columns {
+  * id : uuid <<PK>>
+  --
+  * board_id : uuid <<FK>>
+  * name : text
+  * position : numeric
+  * is_done : boolean
+  * created_at : timestamptz
+}
+entity tasks {
+  * id : uuid <<PK>>
+  --
+  * column_id : uuid <<FK>>
+  assignee_id : uuid <<FK>>
+  * created_by : uuid <<FK>>
+  * title : text
+  description : text
+  * priority : text
+  due_date : timestamptz
+  * position : numeric
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+workspaces ||-right-o{ boards : berisi
+boards ||-right-|{ board_columns : memiliki
+board_columns ||-right-o{ tasks : berisi
+profiles ||-down-o{ boards : membuat
+profiles ||-right-o{ tasks : membuat
+profiles |o-right-o{ tasks : ditugaskan
+@enduml
