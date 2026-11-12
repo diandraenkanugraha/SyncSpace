@@ -8,6 +8,10 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // Windows ini gagal spawn fork worker kadang-kadang (spawn UNKNOWN / OOM):
+    // pakai threads dan jalankan berkas satu per satu.
+    pool: 'threads',
+    fileParallelism: false,
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
