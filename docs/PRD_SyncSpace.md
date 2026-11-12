@@ -60,6 +60,17 @@ SyncSpace menyatukan dokumen, workspace, dan Kanban dalam satu aplikasi web untu
 | 4 | Board wajib punya minimal 1 kolom; kolom yang masih berisi task tidak bisa dihapus | Konsisten dengan ERD (`||--|{`) |
 | 5 | Hak Admin menambah anggota hanya sebagai Member; Owner bisa menambah Admin | Perubahan peran adalah hak Owner |
 
+### 2.2 Perubahan selama implementasi M0-M1 (disetujui pemilik proyek, 11-12 November 2026)
+
+| # | Perubahan | Alasan |
+|---|---|---|
+| 1 | Endpoint `GET /api/health` ditambahkan (publik, tanpa sesi). Berkas `lib/supabase/health.ts` boleh memanggil Supabase langsung | Bukti infrastruktur M0 (koneksi Supabase dan region Vercel). Bukan data aplikasi |
+| 2 | Kelas tambahan M1: `ProfileRepository`, `AuthRepository` (interface), `SupabaseProfileRepository`, `SupabaseAuthRepository`, `AuthService`, `ProfileService` | Registrasi, login, dan profil harus lewat Service dan Repository, konsisten dengan arsitektur berlapis |
+| 3 | Next.js 16 memakai `src/proxy.ts` (pengganti `middleware.ts`); logika sesi ada di `lib/supabase/proxy.ts`. Pengecekan sesi memakai `getClaims()` di semua tempat (proxy, Server Component, Controller) | Konvensi Next.js 16 dan pola resmi `@supabase/ssr` |
+| 4 | `lib/supabase/session.ts` (pembaca sesi untuk Controller) dan `lib/supabase/proxy.ts` memanggil Supabase Auth langsung di luar Repository | Hanya memverifikasi identitas (claims), tidak membaca data aplikasi. **Pengecualian ini disetujui pemilik pada 12 November 2026** |
+| 5 | `POST /api/auth/logout` idempoten: selalu membalas sukses, tidak mewajibkan sesi | Pengguna yang sesinya habis tetap bisa membersihkan cookie |
+| 6 | Dependensi `sonner` (toast) ditambahkan. Konfigurasi Vitest memakai `pool: 'threads'` dan `fileParallelism: false` | Toast diwajibkan US-H2. Konfigurasi test ditambahkan karena kegagalan spawn worker yang dilaporkan agen; belum terbukti terjadi di mesin pemilik |
+
 ## 3. Ruang lingkup
 
 ### 3.1 MVP (akan dibangun)
@@ -173,7 +184,8 @@ src/
                                     NotificationService, AnalyticsService, ReportService
   domain/entities | enums | policies | factories | value-objects
   repositories/interfaces | supabase
-  lib/supabase (server.ts, client.ts, admin.ts) | validations | utils | result.ts | exporters
+  lib/supabase (server.ts, proxy.ts, session.ts, health.ts; admin.ts menyusul di M2; client.ts belum dibuat)
+  proxy.ts                         <- Proxy Next.js 16 (pengganti middleware), memanggil lib/supabase/proxy.ts
 tests/ (unit + fakes)
 ```
 
@@ -186,6 +198,7 @@ tests/ (unit + fakes)
 | Class 5 | `Repository<T>`, `TaskRepository`, `ActivityLogRepository`, `SupabaseBaseRepository<T>` (abstract), `SupabaseTaskRepository`, `SupabaseWorkspaceRepository` | `repositories/**` |
 | Class 5 | `SupabaseAdminClient` (Singleton, `getInstance()`) | `lib/supabase/admin.ts` |
 | Class 5 | `TaskController`, `TaskService`, `NotificationService` | `controllers/`, `services/` |
+| Tambahan M1 | `ProfileRepository`, `AuthRepository` (interface); `SupabaseProfileRepository`, `SupabaseAuthRepository`; `AuthService`, `ProfileService`; `authController.ts` dan `profileController.ts` (fungsi) | `repositories/`, `services/`, `controllers/` |
 | Class 6 | `PermissionPolicy` (abstract), `OwnerPolicy`, `AdminPolicy`, `MemberPolicy`, `PolicyFactory.forRole()` | `domain/policies`, `domain/factories` |
 | Class 7 | `ReportService`, `ReportData`, `ReportExporter` (interface), `CsvReportExporter`, `TextReportExporter` | `services/`, `lib/exporters/` |
 
@@ -201,7 +214,7 @@ Controller mengubah `Result` menjadi `NextResponse.json`. Service melempar/menge
 
 ## 9. Kontrak API (Route Handlers)
 
-Semua endpoint kecuali `register` dan `login` butuh sesi (401 jika tidak ada). Body JSON.
+Semua endpoint butuh sesi (401 jika tidak ada), kecuali `register`, `login`, `logout` (idempoten: selalu sukses) dan `health`. Respons `login` dan `register` menyertakan `themePreference`. Body JSON.
 
 | Metode | Path | Fungsi |
 |---|---|---|
@@ -235,6 +248,7 @@ Semua endpoint kecuali `register` dan `login` butuh sesi (401 jika tidak ada). B
 | GET | `/api/notifications` (`?unread=true`) | Notifikasi |
 | PATCH | `/api/notifications/:id/read` | Tandai dibaca |
 | POST | `/api/notifications/read-all` | Tandai semua |
+| GET | `/api/health` | Pemeriksaan infrastruktur (publik, tanpa sesi; bukan fitur aplikasi) |
 
 Respons sukses: `{ "ok": true, "data": ... }`. Respons file ekspor: `Content-Type` `text/csv; charset=utf-8` atau `text/plain`, `Content-Disposition: attachment; filename="laporan-<board>-<tanggal>.csv"`.
 
@@ -299,6 +313,15 @@ Halaman Kalender, About, dan Terima Undangan **tidak dibuat**.
 6. Vercel: import repo, isi tiga variabel yang sama di Project Settings, deploy dari `main`.
 7. Script `package.json`: `dev`, `build`, `lint`, `test`.
 
+### 14.1 Catatan setup nyata (hasil M0-M1)
+
+- create-next-app dijalankan dengan opsi TypeScript, Tailwind, ESLint, App Router, src/, --no-agents-md, dan --no-cache-components.
+- npm 12 tidak menjalankan skrip instalasi dependensi secara default. npm install --dry-run gagal dengan EALLOWREMOTE, jadi jangan dijadikan bukti.
+- vitest@5 menolak @types/node@^20; dipakai @types/node@24.
+- Nama variabel env mengikuti PRD: NEXT_PUBLIC_SUPABASE_ANON_KEY berisi kunci publishable dan SUPABASE_SERVICE_ROLE_KEY berisi kunci secret (dokumentasi Supabase memakai nama ..._PUBLISHABLE_KEY).
+- Supabase Auth: Confirm email dimatikan; Minimum password length = 8 (terkonfirmasi di dashboard).
+- next dev menambahkan blok nextjs-agent-rules ke AGENTS.md (terbukti dari kode di node_modules/next).
+
 ## 15. Risiko dan mitigasi
 
 | Risiko | Mitigasi |
@@ -315,3 +338,12 @@ Halaman Kalender, About, dan Terima Undangan **tidak dibuat**.
 - Referensi desain UI: akan dicari pemilik proyek sendiri (dibutuhkan sebelum M8; token warna dan tipografi mengikuti referensi). Sebelum itu, M1-M7 memakai tampilan shadcn/ui bawaan yang rapi dan netral.
 - Tanggal Pertemuan 15 (UAS sudah pasti 8 Desember 2026).
 - Nasib `activity_logs` saat workspace dihapus (saat ini ikut terhapus).
+
+### 16.1 Utang teknis dan butir terbuka dari M1
+
+- Tambahkan Cache-Control: no-store pada semua respons API. Di Vercel, respons API terbukti memakai "public, max-age=0, must-revalidate". Rencana: tugas pertama M2.
+- Refresh token di proxy (setAll) mengikuti pola resmi, tetapi perilakunya belum teruji (muncul saat token mendekati kedaluwarsa).
+- safeNextPath belum menolak karakter kontrol (tab, baris baru) pada parameter next (dugaan, belum diuji).
+- Diagram Class 5 (PlantUML) belum memuat AuthRepository, ProfileRepository, AuthService, dan ProfileService.
+- Empat akun uji ada di database yang sama dengan produksi; putuskan pembersihannya sebelum demo.
+- signIn memetakan semua error ke pesan "Email atau password salah." (termasuk gangguan server).
