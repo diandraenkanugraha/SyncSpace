@@ -12,8 +12,13 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Logout04Icon } from '@hugeicons/core-free-icons';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
-export function LogoutButton() {
+interface LogoutButtonProps {
+  className?: string;
+}
+
+export function LogoutButton({ className }: LogoutButtonProps) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
 
@@ -44,6 +49,8 @@ export function LogoutButton() {
       onClick={handleLogout}
       disabled={submitting}
       data-icon="inline-start"
+      aria-label="Logout"
+      className={cn('min-h-[40px] sm:min-h-0 sm:h-7', className)}
     >
       <HugeiconsIcon icon={Logout04Icon} data-icon="inline-start" />
       {submitting ? 'Keluar…' : 'Logout'}
