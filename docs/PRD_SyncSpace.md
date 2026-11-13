@@ -2,7 +2,7 @@
 
 **Collaborative Workspace & Kanban Management System** - *One Space. Every Idea. Every Task.*
 UAS PBO - Kelompok 1, INF 3 A - Ketua/pengembang: Diandra Enka Nugraha
-Dibuat: 8 November 2026, diperbarui 10 November 2026 - Status: siap dieksekusi oleh OpenCode (semua fitur masih **Rancangan** sampai ada bukti implementasi)
+Dibuat: 8 November 2026, diperbarui 13 November 2026 - Status: M0-M2 terbukti (13 November 2026); fitur M3-M8 masih **Rancangan** sampai ada bukti implementasi
 Tenggat: presentasi rencana 10 November 2026 (selesai); **UAS 8 Desember 2026**.
 
 Dokumen ini adalah acuan tunggal untuk membangun aplikasi. Diagram (21 PNG + PlantUML) dan `schema.sql` adalah lampirannya. Jika kode bertentangan dengan dokumen ini, **tanyakan dulu**, jangan diam-diam mengubah.
@@ -71,6 +71,19 @@ SyncSpace menyatukan dokumen, workspace, dan Kanban dalam satu aplikasi web untu
 | 5 | `POST /api/auth/logout` idempoten: selalu membalas sukses, tidak mewajibkan sesi | Pengguna yang sesinya habis tetap bisa membersihkan cookie |
 | 6 | Dependensi `sonner` (toast) ditambahkan. Konfigurasi Vitest memakai `pool: 'threads'` dan `fileParallelism: false` | Toast diwajibkan US-H2. Konfigurasi test ditambahkan karena kegagalan spawn worker yang dilaporkan agen; belum terbukti terjadi di mesin pemilik |
 
+### 2.3 Perubahan selama implementasi M2 (disetujui pemilik proyek, 13 November 2026)
+
+| # | Perubahan | Alasan |
+|---|---|---|
+| 1 | Notifikasi `member_added` dan activity log anggota (US-B3, US-E2) **ditunda ke M5**. Di M2 "tambah anggota" hanya menyimpan keanggotaan | `NotificationService` dan `ActivityLogRepository` baru dibuat di M5; skema dan RLS sudah siap |
+| 2 | **Workspace Pribadi boleh diubah nama/deskripsinya, tidak boleh dihapus**, dan tidak boleh punya anggota lain. Owner tidak punya tombol "Keluar"; Owner hanya bisa menghapus workspace grup | PRD sebelumnya tidak menyebutnya; pengguna baru harus selalu punya tempat kerja |
+| 3 | `docs/sql/002_m2_workspace_hardening.sql` (dijalankan sekali; `schema.sql` tidak diubah): `ws_delete` hanya untuk `type = 'group'`; `ws_insert` hanya `type = 'group'`; trigger `guard_workspace_immutable` (`owner_id` dan `type` tetap); trigger `guard_member_immutable` (`workspace_id` dan `user_id` anggota tetap) | Menutup celah RLS: Admin bisa mengubah `owner_id`/`type`; Owner bisa memindahkan baris anggota ke workspace lain; API bisa membuat Workspace Pribadi tambahan |
+| 4 | Kelas tambahan: `UserDirectory` (interface) + `SupabaseUserDirectory`, `RepositoryError`, `WorkspaceRepository` (interface), `WorkspaceController` (fungsi) | Service tetap bergantung pada interface; pencarian email lewat `SupabaseAdminClient` hanya menjalankan `select id, display_name, email from profiles where email = ?` |
+| 5 | `PermissionPolicy` memuat **seluruh** matriks Bagian 4 (workspace, anggota, board, task, komentar, dokumen, ekspor), bukan hanya workspace. UI memakai `PolicyFactory.forRole(myRole)` (domain murni) | Dipakai ulang M3-M7; hak akses sama di UI, Service, dan RLS |
+| 6 | Alur data repository -> Service memakai entitas (`Workspace`, `WorkspaceMember`); error database dilempar sebagai `RepositoryError`, Service membungkusnya menjadi `Result` (`INTERNAL`/`CONFLICT` untuk kode 23505) | Konsisten dengan Encapsulation dan agar kegagalan infrastruktur tidak tampil sebagai "data kosong" |
+| 7 | `PATCH /api/workspaces/:id`: field yang tidak dikirim tidak diubah; `description` null/kosong mengosongkan deskripsi | Mencegah deskripsi hilang saat hanya mengubah nama |
+| 8 | Penambahan anggota dilakukan dua tahap: insert (`select user_id`), lalu baca ulang lewat `findMember` | Terbukti (log `PGRST116`): insert + embed `profiles` dalam satu perintah gagal karena RLS `profiles_select` belum melihat baris anggota baru |
+
 ## 3. Ruang lingkup
 
 ### 3.1 MVP (akan dibangun)
@@ -96,7 +109,9 @@ Rich text dan autosave, folder bertingkat, undangan via link/email, lampiran fil
 | Ekspor laporan | Ya | Ya | Ya |
 | Hapus workspace | Ya | Tidak | Tidak |
 
-Aturan ini diterapkan di **tiga tempat yang sama**: UI (sembunyikan tombol), `PermissionPolicy` di Service, dan RLS di `schema.sql`.
+Aturan ini diterapkan di **tiga tempat yang sama**: UI (sembunyikan tombol, lewat `PolicyFactory`), `PermissionPolicy` di Service, dan RLS di `schema.sql` + `docs/sql/002_m2_workspace_hardening.sql`.
+
+Pengecualian berbasis tipe (bukan peran): Workspace Pribadi tidak dapat dihapus siapa pun dan tidak dapat memiliki anggota lain (dicek lewat `Workspace.canBeDeleted()`/`isPersonal()` di Service, trigger `guard_personal_workspace`, dan policy `ws_delete`).
 
 ## 5. User story dan kriteria penerimaan (AC)
 
@@ -110,9 +125,9 @@ Format: **ID** - Sebagai [aktor], saya ingin [aksi]. AC = syarat agar dianggap s
 
 ### B. Workspace
 - **US-B1 Buat workspace (FR-04).** AC: nama 1-60 karakter; pembuat otomatis Owner; tampil di daftar.
-- **US-B2 Ubah/hapus workspace (FR-04).** AC: Owner/Admin ubah nama/deskripsi; hanya Owner hapus, dengan dialog konfirmasi yang meminta mengetik nama workspace.
-- **US-B3 Tambah anggota (FR-05).** AC: input email pengguna terdaftar; email tidak ditemukan menampilkan error; sudah anggota menampilkan error; Workspace Pribadi menolak. Anggota baru menerima notifikasi `member_added`.
-- **US-B4 Kelola peran (FR-06).** AC: Owner mengubah Admin/Member; Owner tidak bisa dihapus atau diubah; anggota boleh keluar sendiri kecuali Owner.
+- **US-B2 Ubah/hapus workspace (FR-04).** AC: Owner/Admin ubah nama/deskripsi; hanya Owner hapus, dengan dialog konfirmasi yang meminta mengetik nama workspace. Workspace Pribadi boleh diubah tetapi tidak dapat dihapus (Service, UI, dan RLS).
+- **US-B3 Tambah anggota (FR-05).** AC: input email pengguna terdaftar; email tidak ditemukan menampilkan error; sudah anggota menampilkan error; Workspace Pribadi menolak. Notifikasi `member_added` dan activity log dikerjakan di M5 (keputusan 13 November 2026).
+- **US-B4 Kelola peran (FR-06).** AC: Owner mengubah Admin/Member; Owner tidak bisa dihapus atau diubah; anggota boleh keluar sendiri kecuali Owner. Owner tidak punya tombol keluar; Owner hanya bisa menghapus workspace grup.
 - **US-B5 Lihat anggota.** AC: daftar anggota dengan nama, email, peran.
 
 ### C. Dokumen
@@ -170,6 +185,8 @@ Sumber kebenaran: `schema.sql` (12 tabel, constraint, trigger, RLS; sudah diuji)
 - RLS memakai fungsi bantu `is_member`, `is_admin_or_owner`, `workspace_of_*` (security definer) agar tidak rekursif.
 - `activity_logs` hanya punya policy select dan insert (append-only); insert hanya dengan `actor_id = auth.uid()`.
 - Kolom `profiles.email` sudah tercermin di diagram ERD 1-4 (`docs/diagram/`).
+- `docs/sql/002_m2_workspace_hardening.sql` melengkapi `schema.sql` (perubahan 2.3 butir 3). Tidak ada tabel atau kolom berubah, jadi ERD tetap. Setelah migrasi: 41 policy, 12 trigger, 18 fungsi di schema `public` (hitungan kueri `pg_policies`/`pg_trigger`/`pg_proc`).
+- Penghapusan task mengikuti `on delete cascade` pada kolom: menghapus kolom yang masih berisi task **ikut menghapus task**. Penolakan hapus kolom berisi task dan aturan minimal 1 kolom ada di Service (M3), bukan di database.
 
 ## 8. Arsitektur kode
 
@@ -184,7 +201,7 @@ src/
                                     NotificationService, AnalyticsService, ReportService
   domain/entities | enums | policies | factories | value-objects
   repositories/interfaces | supabase
-  lib/supabase (server.ts, proxy.ts, session.ts, health.ts; admin.ts menyusul di M2; client.ts belum dibuat)
+  lib/supabase (server.ts, proxy.ts, session.ts, health.ts; admin.ts (M2, hanya server); client.ts belum dibuat)
   proxy.ts                         <- Proxy Next.js 16 (pengganti middleware), memanggil lib/supabase/proxy.ts
 tests/ (unit + fakes)
 ```
@@ -200,6 +217,7 @@ tests/ (unit + fakes)
 | Class 5 | `TaskController`, `TaskService`, `NotificationService` | `controllers/`, `services/` |
 | Tambahan M1 | `ProfileRepository`, `AuthRepository` (interface); `SupabaseProfileRepository`, `SupabaseAuthRepository`; `AuthService`, `ProfileService`; `authController.ts` dan `profileController.ts` (fungsi) | `repositories/`, `services/`, `controllers/` |
 | Class 6 | `PermissionPolicy` (abstract), `OwnerPolicy`, `AdminPolicy`, `MemberPolicy`, `PolicyFactory.forRole()` | `domain/policies`, `domain/factories` |
+| Tambahan M2 | `WorkspaceRepository`, `UserDirectory` (interface); `SupabaseWorkspaceRepository`, `SupabaseUserDirectory`; `RepositoryError`; `WorkspaceService`; `workspaceController.ts` (fungsi) | `repositories/`, `services/`, `controllers/` |
 | Class 7 | `ReportService`, `ReportData`, `ReportExporter` (interface), `CsvReportExporter`, `TextReportExporter` | `services/`, `lib/exporters/` |
 
 **Aturan OOP:** state entitas `private` + method yang memvalidasi (mis. `TaskCard.changePriority`, `moveToColumn`, `isOverdue(now, isDone)`); Service bergantung pada interface; tidak ada query Supabase di View/Controller/Service; hak akses diputuskan oleh `PermissionPolicy`, bukan `if (role === ...)` yang tersebar.
@@ -341,9 +359,17 @@ Halaman Kalender, About, dan Terima Undangan **tidak dibuat**.
 
 ### 16.1 Utang teknis dan butir terbuka dari M1
 
-- Tambahkan Cache-Control: no-store pada semua respons API. Di Vercel, respons API terbukti memakai "public, max-age=0, must-revalidate". Rencana: tugas pertama M2.
+- ~~Cache-Control: no-store pada semua respons API~~ **Selesai di M2** (commit `d59e3c7`); terbukti di Vercel: `/api/workspaces` tanpa sesi membalas 401 dengan `Cache-Control: no-store`.
 - Refresh token di proxy (setAll) mengikuti pola resmi, tetapi perilakunya belum teruji (muncul saat token mendekati kedaluwarsa).
 - safeNextPath belum menolak karakter kontrol (tab, baris baru) pada parameter next (dugaan, belum diuji).
-- Diagram Class 5 (PlantUML) belum memuat AuthRepository, ProfileRepository, AuthService, dan ProfileService.
-- Empat akun uji ada di database yang sama dengan produksi; putuskan pembersihannya sebelum demo.
+- Diagram Class 5 (PlantUML) belum memuat AuthRepository, ProfileRepository, AuthService, ProfileService, dan kelas tambahan M2 (Bagian 2.3 butir 4).
+- Lima akun uji (empat lama + satu akun baru dari uji M2) ada di database yang sama dengan produksi; putuskan pembersihannya sebelum demo.
 - signIn memetakan semua error ke pesan "Email atau password salah." (termasuk gangguan server).
+
+### 16.2 Utang teknis dan butir terbuka dari M2
+
+- **Wajib di M3:** saat anggota keluar atau dikeluarkan, assignee task-nya harus dikosongkan **sebelum** baris `workspace_members` dihapus (setelahnya pengguna itu tidak punya hak update lagi). Penanda `TODO(M3)` ada di `WorkspaceService.removeMember`.
+- Pencarian anggota via email membocorkan apakah sebuah email terdaftar (disyaratkan US-B3) dan belum ada pembatasan laju. Catat sebagai keterbatasan di laporan Bab 5.2.
+- `WorkspaceService.handleCatch` mengenali galat validasi entitas lewat potongan teks pesan; sebaiknya diganti kelas galat domain.
+- `SupabaseWorkspaceRepository` masih memakai fallback `parseMemberRole(...) ?? Member` dan melewati diam-diam baris yang gagal dikonversi menjadi entitas.
+- Penghapusan akun uji dari dashboard Supabase kemungkinan terhalang `workspaces.owner_id` (dugaan, belum diuji).
