@@ -1,0 +1,362 @@
+/**
+ * TaskService (PRD Bagian 8.1, Class 5, M3 - US-D3, D5).
+ * Aturan bisnis task dan label workspace. Bergantung pada interface repository.
+ * Sumber daya tidak terlihat (RLS) atau bukan anggota -> NOT_FOUND.
+ */
+
+import type { WorkspaceRepository } from '@/repositories/interfaces/WorkspaceRepository';
+import type { BoardRepository } from '@/repositories/interfaces/BoardRepository';
+import type { BoardColumnRepository } from '@/repositories/interfaces/BoardColumnRepository';
+import type { TaskRepository } from '@/repositories/interfaces/TaskRepository';
+import type { LabelRepository } from '@/repositories/interfaces/LabelRepository';
+import type { TaskCard } from '@/domain/entities/TaskCard';
+import type { BoardColumn } from '@/domain/entities/BoardColumn';
+import type { Board } from '@/domain/entities/Board';
+import type { Label } from '@/domain/entities/Label';
+import { Priority } from '@/domain/enums/Priority';
+import { PolicyFactory } from '@/domain/factories/PolicyFactory';
+import { DomainValidationError } from '@/domain/DomainValidationError';
+import { RepositoryError } from '@/repositories/RepositoryError';
+import { positionAtEnd } from '@/lib/utils/position';
+import { ok, fail, type Result } from '@/lib/result';
+
+/** Task beserta label dan nama assignee (GET /api/tasks/[id]). */
+export interface TaskDetail {
+  task: TaskCard;
+  labelIds: string[];
+  assignee: { id: string; displayName: string } | null;
+}
+
+export interface CreateTaskParams {
+  columnId: string;
+  title: string;
+  description?: string | null;
+  priority?: Priority;
+  dueDate?: string | null;
+  assigneeId?: string | null;
+}
+
+export interface UpdateTaskParams {
+  title?: string;
+  description?: string | null;
+  priority?: Priority;
+  dueDate?: string | null;
+  assigneeId?: string | null;
+  columnId?: string;
+}
+
+export interface UpdateLabelParams {
+  name?: string;
+  color?: string | null;
+}
+
+export class TaskService {
+  constructor(
+    private readonly workspaceRepository: WorkspaceRepository,
+    private readonly boardRepository: BoardRepository,
+    private readonly columnRepository: BoardColumnRepository,
+    private readonly taskRepository: TaskRepository,
+    private readonly labelRepository: LabelRepository,
+  ) {}
+
+  private handleCatch(error: unknown): Result<never> {
+    if (error instanceof DomainValidationError) {
+      return fail('VALIDATION_ERROR', error.message);
+    }
+    if (error instanceof RepositoryError && error.code === '23505') {
+      return fail('CONFLICT', 'Data sudah ada (konflik unik).');
+    }
+    console.error('[service/task] terjadi error:', error instanceof Error ? error.message : error);
+    return fail('INTERNAL', 'Terjadi kesalahan pada sistem. Silakan coba lagi.');
+  }
+
+  /**
+   * Rantai task -> kolom -> board (kueri datar; task tidak tahu workspace-nya).
+   * Salah satu tidak ditemukan -> NOT_FOUND.
+   */
+  private async resolveTask(taskId: string): Promise<{ task: TaskCard; column: BoardColumn; board: Board } | null> {
+    const task = await this.taskRepository.findById(taskId);
+    if (!task) return null;
+
+    const column = await this.columnRepository.findById(task.columnId);
+    if (!column) return null;
+
+    const board = await this.boardRepository.findById(column.boardId);
+    if (!board) return null;
+
+    return { task, column, board };
+  }
+
+  /** Assignee harus anggota workspace tempat task berada (trigger DB sebagai cadangan). */
+  private async validateAssignee(workspaceId: string, assigneeId: string | null): Promise<Result<null>> {
+    if (assigneeId === null) return ok(null);
+    const member = await this.workspaceRepository.findMember(workspaceId, assigneeId);
+    if (!member) return fail('VALIDATION_ERROR', 'Assignee harus anggota workspace.');
+    return ok(null);
+  }
+
+  /** Bentuk detail: entitas + label terpasang + nama assignee (query datar via anggota). */
+  private async toDetail(task: TaskCard, workspaceId: string): Promise<TaskDetail> {
+    const labelIds = await this.taskRepository.listLabelIds(task.id);
+    let assignee: TaskDetail['assignee'] = null;
+    if (task.assigneeId) {
+      const assigneeMember = await this.workspaceRepository.findMember(workspaceId, task.assigneeId);
+      assignee = assigneeMember
+        ? { id: assigneeMember.userId, displayName: assigneeMember.displayName }
+        : null;
+    }
+    return { task, labelIds, assignee };
+  }
+
+  /** Buat task (semua peran); posisi di akhir kolom. */
+  async create(userId: string, data: CreateTaskParams): Promise<Result<TaskDetail>> {
+    try {
+      const column = await this.columnRepository.findById(data.columnId);
+      if (!column) return fail('NOT_FOUND', 'Kolom tidak ditemukan.');
+
+      const board = await this.boardRepository.findById(column.boardId);
+      if (!board) return fail('NOT_FOUND', 'Board tidak ditemukan.');
+
+      const member = await this.workspaceRepository.findMember(board.workspaceId, userId);
+      if (!member) return fail('NOT_FOUND', 'Anda bukan anggota workspace ini.');
+
+      const policy = PolicyFactory.forRole(member.role);
+      if (!policy.canWriteTask()) {
+        return fail('FORBIDDEN', 'Anda tidak berhak membuat task.');
+      }
+
+      const assignee = data.assigneeId ?? null;
+      const assigneeResult = await this.validateAssignee(board.workspaceId, assignee);
+      if (!assigneeResult.ok) return assigneeResult;
+
+      const existing = await this.taskRepository.listByColumnIds([data.columnId]);
+      const task = await this.taskRepository.create({
+        columnId: data.columnId,
+        assigneeId: assignee,
+        createdBy: userId,
+        title: data.title,
+        description: data.description === null || data.description?.trim() === ''
+          ? null
+          : data.description?.trim() ?? null,
+        priority: data.priority ?? Priority.Medium,
+        dueDate: data.dueDate ?? null,
+        position: positionAtEnd(existing.map((t) => t.task.position)),
+      });
+
+      return ok(await this.toDetail(task, board.workspaceId));
+    } catch (error) {
+      return this.handleCatch(error);
+    }
+  }
+
+  /** Detail task. */
+  async get(userId: string, taskId: string): Promise<Result<TaskDetail>> {
+    try {
+      const resolved = await this.resolveTask(taskId);
+      if (!resolved) return fail('NOT_FOUND', 'Task tidak ditemukan.');
+
+      const member = await this.workspaceRepository.findMember(resolved.board.workspaceId, userId);
+      if (!member) return fail('NOT_FOUND', 'Anda bukan anggota workspace ini.');
+
+      return ok(await this.toDetail(resolved.task, resolved.board.workspaceId));
+    } catch (error) {
+      return this.handleCatch(error);
+    }
+  }
+
+  /**
+   * Update task (semua peran); field yang tidak dikirim tidak diubah.
+   * columnId dikirim -> pindah kolom ke posisi akhir kolom tujuan (US-D4 M4 untuk posisi presisi).
+   */
+  async update(userId: string, taskId: string, data: UpdateTaskParams): Promise<Result<TaskDetail>> {
+    try {
+      const resolved = await this.resolveTask(taskId);
+      if (!resolved) return fail('NOT_FOUND', 'Task tidak ditemukan.');
+
+      const member = await this.workspaceRepository.findMember(resolved.board.workspaceId, userId);
+      if (!member) return fail('NOT_FOUND', 'Anda bukan anggota workspace ini.');
+
+      const policy = PolicyFactory.forRole(member.role);
+      if (!policy.canWriteTask()) {
+        return fail('FORBIDDEN', 'Anda tidak berhak mengubah task.');
+      }
+
+      const { task, board } = resolved;
+
+      if (data.title !== undefined) task.changeTitle(data.title);
+      if (data.description !== undefined) {
+        task.changeDescription(data.description === null || data.description.trim() === '' ? null : data.description);
+      }
+      if (data.priority !== undefined) task.changePriority(data.priority);
+      if (data.dueDate !== undefined) task.changeDeadline(data.dueDate);
+      if (data.assigneeId !== undefined) {
+        const assigneeResult = await this.validateAssignee(board.workspaceId, data.assigneeId);
+        if (!assigneeResult.ok) return assigneeResult;
+        task.assignTo(data.assigneeId);
+      }
+      if (data.columnId !== undefined && data.columnId !== task.columnId) {
+        const target = await this.columnRepository.findById(data.columnId);
+        if (!target) return fail('NOT_FOUND', 'Kolom tujuan tidak ditemukan.');
+        const targetTasks = await this.taskRepository.listByColumnIds([data.columnId]);
+        task.moveToColumn(data.columnId, positionAtEnd(targetTasks.map((t) => t.task.position)));
+      }
+
+      const updated = await this.taskRepository.update(task);
+      return ok(await this.toDetail(updated, board.workspaceId));
+    } catch (error) {
+      return this.handleCatch(error);
+    }
+  }
+
+  /** Hapus task: semua peran boleh milik sendiri; Owner/Admin semua. */
+  async delete(userId: string, taskId: string): Promise<Result<null>> {
+    try {
+      const resolved = await this.resolveTask(taskId);
+      if (!resolved) return fail('NOT_FOUND', 'Task tidak ditemukan.');
+
+      const member = await this.workspaceRepository.findMember(resolved.board.workspaceId, userId);
+      if (!member) return fail('NOT_FOUND', 'Anda bukan anggota workspace ini.');
+
+      const policy = PolicyFactory.forRole(member.role);
+      if (!policy.canDeleteTask(resolved.task.createdBy === userId)) {
+        return fail('FORBIDDEN', 'Anda hanya dapat menghapus task milik sendiri.');
+      }
+
+      const deleted = await this.taskRepository.delete(taskId);
+      if (!deleted) {
+        return fail('FORBIDDEN', 'Gagal menghapus task. Anda tidak memiliki izin.');
+      }
+      return ok(null);
+    } catch (error) {
+      return this.handleCatch(error);
+    }
+  }
+
+  /**
+   * Set label task (PUT): insert yang baru dulu, lalu hapus yang dilepas.
+   * Label harus satu workspace dengan task.
+   */
+  async setLabels(userId: string, taskId: string, labelIds: string[]): Promise<Result<TaskDetail>> {
+    try {
+      const resolved = await this.resolveTask(taskId);
+      if (!resolved) return fail('NOT_FOUND', 'Task tidak ditemukan.');
+
+      const member = await this.workspaceRepository.findMember(resolved.board.workspaceId, userId);
+      if (!member) return fail('NOT_FOUND', 'Anda bukan anggota workspace ini.');
+
+      const policy = PolicyFactory.forRole(member.role);
+      if (!policy.canWriteTask()) {
+        return fail('FORBIDDEN', 'Anda tidak berhak mengubah task.');
+      }
+
+      // Semua label yang dikirim harus milik workspace yang sama dengan task.
+      const workspaceLabels = await this.labelRepository.listByWorkspace(resolved.board.workspaceId);
+      const workspaceLabelIds = new Set(workspaceLabels.map((l) => l.id));
+      for (const labelId of labelIds) {
+        if (!workspaceLabelIds.has(labelId)) {
+          return fail('NOT_FOUND', 'Label tidak ditemukan di workspace ini.');
+        }
+      }
+
+      const current = await this.taskRepository.listLabelIds(taskId);
+      const currentSet = new Set(current);
+      const nextSet = new Set(labelIds);
+      const toAdd = labelIds.filter((id) => !currentSet.has(id));
+      const toRemove = current.filter((id) => !nextSet.has(id));
+
+      // Urutan wajib: pasang dulu, baru lepas (menghindari hilang bila gagal di tengah).
+      await this.taskRepository.addTaskLabels(taskId, toAdd);
+      await this.taskRepository.removeTaskLabels(taskId, toRemove);
+
+      return ok(await this.toDetail(resolved.task, resolved.board.workspaceId));
+    } catch (error) {
+      return this.handleCatch(error);
+    }
+  }
+
+  // --- Label workspace (US-D5) ---
+
+  /** Daftar label workspace. */
+  async listLabels(userId: string, workspaceId: string): Promise<Result<Label[]>> {
+    try {
+      const member = await this.workspaceRepository.findMember(workspaceId, userId);
+      if (!member) return fail('NOT_FOUND', 'Anda bukan anggota workspace ini.');
+      return ok(await this.labelRepository.listByWorkspace(workspaceId));
+    } catch (error) {
+      return this.handleCatch(error);
+    }
+  }
+
+  /** Buat label workspace (semua peran); nama unik per workspace (23505 -> CONFLICT). */
+  async createLabel(
+    userId: string,
+    workspaceId: string,
+    data: { name: string; color?: string | null },
+  ): Promise<Result<Label>> {
+    try {
+      const member = await this.workspaceRepository.findMember(workspaceId, userId);
+      if (!member) return fail('NOT_FOUND', 'Anda bukan anggota workspace ini.');
+
+      const policy = PolicyFactory.forRole(member.role);
+      if (!policy.canManageLabels()) {
+        return fail('FORBIDDEN', 'Anda tidak berhak mengelola label.');
+      }
+
+      const label = await this.labelRepository.create({
+        workspaceId,
+        name: data.name.trim(),
+        color: data.color ?? null,
+      });
+      return ok(label);
+    } catch (error) {
+      return this.handleCatch(error);
+    }
+  }
+
+  /** Ubah label; field yang tidak dikirim tidak diubah. */
+  async updateLabel(userId: string, labelId: string, data: UpdateLabelParams): Promise<Result<Label>> {
+    try {
+      const label = await this.labelRepository.findById(labelId);
+      if (!label) return fail('NOT_FOUND', 'Label tidak ditemukan.');
+
+      const member = await this.workspaceRepository.findMember(label.workspaceId, userId);
+      if (!member) return fail('NOT_FOUND', 'Anda bukan anggota workspace ini.');
+
+      const policy = PolicyFactory.forRole(member.role);
+      if (!policy.canManageLabels()) {
+        return fail('FORBIDDEN', 'Anda tidak berhak mengelola label.');
+      }
+
+      if (data.name !== undefined) label.rename(data.name);
+      if (data.color !== undefined) label.changeColor(data.color);
+
+      return ok(await this.labelRepository.update(label));
+    } catch (error) {
+      return this.handleCatch(error);
+    }
+  }
+
+  /** Hapus label (task_labels ikut lewat on delete cascade). */
+  async deleteLabel(userId: string, labelId: string): Promise<Result<null>> {
+    try {
+      const label = await this.labelRepository.findById(labelId);
+      if (!label) return fail('NOT_FOUND', 'Label tidak ditemukan.');
+
+      const member = await this.workspaceRepository.findMember(label.workspaceId, userId);
+      if (!member) return fail('NOT_FOUND', 'Anda bukan anggota workspace ini.');
+
+      const policy = PolicyFactory.forRole(member.role);
+      if (!policy.canManageLabels()) {
+        return fail('FORBIDDEN', 'Anda tidak berhak mengelola label.');
+      }
+
+      const deleted = await this.labelRepository.delete(labelId);
+      if (!deleted) {
+        return fail('FORBIDDEN', 'Gagal menghapus label. Anda tidak memiliki izin.');
+      }
+      return ok(null);
+    } catch (error) {
+      return this.handleCatch(error);
+    }
+  }
+}

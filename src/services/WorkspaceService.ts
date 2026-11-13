@@ -10,6 +10,7 @@ import type {
   WorkspaceWithRole,
 } from '@/repositories/interfaces/WorkspaceRepository';
 import type { UserDirectory } from '@/repositories/interfaces/UserDirectory';
+import type { TaskRepository } from '@/repositories/interfaces/TaskRepository';
 import type { WorkspaceMember } from '@/domain/entities/WorkspaceMember';
 import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { MemberRole } from '@/domain/enums/MemberRole';
@@ -26,10 +27,16 @@ export interface UpdateWorkspaceParams {
 export class WorkspaceService {
   private readonly workspaceRepository: WorkspaceRepository;
   private readonly userDirectory: UserDirectory;
+  private readonly taskRepository: TaskRepository;
 
-  constructor(workspaceRepository: WorkspaceRepository, userDirectory: UserDirectory) {
+  constructor(
+    workspaceRepository: WorkspaceRepository,
+    userDirectory: UserDirectory,
+    taskRepository: TaskRepository,
+  ) {
     this.workspaceRepository = workspaceRepository;
     this.userDirectory = userDirectory;
+    this.taskRepository = taskRepository;
   }
 
   private handleCatch(error: unknown): Result<never> {
@@ -277,11 +284,13 @@ export class WorkspaceService {
         if (target.isOwner()) {
           return fail('FORBIDDEN', 'Owner tidak dapat keluar dari workspace sendiri.');
         }
+        // Kosongkan assignee task milik anggota SEBELUM baris anggota dihapus,
+        // agar pengguna itu masih punya hak update atas task-nya (RLS).
+        await this.taskRepository.clearAssigneeInWorkspace(workspaceId, targetUserId);
         const removed = await this.workspaceRepository.removeMember(workspaceId, targetUserId);
         if (!removed) {
           return fail('FORBIDDEN', 'Gagal keluar dari workspace. Anda tidak memiliki izin.');
         }
-        // TODO(M3): kosongkan assignee task milik anggota yang keluar
         return ok(null);
       }
 
@@ -296,11 +305,14 @@ export class WorkspaceService {
         return fail('FORBIDDEN', 'Anda tidak berhak menghapus anggota ini.');
       }
 
+      // Kosongkan assignee task milik anggota SEBELUM baris anggota dihapus,
+      // agar pengguna itu masih punya hak update atas task-nya (RLS).
+      await this.taskRepository.clearAssigneeInWorkspace(workspaceId, targetUserId);
+
       const removed = await this.workspaceRepository.removeMember(workspaceId, targetUserId);
       if (!removed) {
         return fail('FORBIDDEN', 'Gagal menghapus anggota. Anda tidak memiliki izin.');
       }
-      // TODO(M3): kosongkan assignee task milik anggota yang keluar
       return ok(null);
     } catch (error) {
       return this.handleCatch(error);

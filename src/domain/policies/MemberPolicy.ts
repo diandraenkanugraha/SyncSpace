@@ -19,6 +19,8 @@ export class MemberPolicy extends PermissionPolicy {
 
   canManageBoard(): boolean { return false; }
 
+  canManageLabels(): boolean { return true; }
+
   canWriteTask(): boolean { return true; }
   canDeleteTask(isOwnContent: boolean): boolean { return isOwnContent; }
 

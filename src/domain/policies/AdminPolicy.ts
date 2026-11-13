@@ -27,6 +27,8 @@ export class AdminPolicy extends PermissionPolicy {
 
   canManageBoard(): boolean { return true; }
 
+  canManageLabels(): boolean { return true; }
+
   canWriteTask(): boolean { return true; }
   canDeleteTask(): boolean { return true; }
 

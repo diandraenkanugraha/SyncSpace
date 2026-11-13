@@ -31,6 +31,9 @@ function testPolicy(name: string, policy: PermissionPolicy, expected: Record<str
     // Board
     it(`canManageBoard = ${expected.canManageBoard}`, () => expect(policy.canManageBoard()).toBe(expected.canManageBoard));
 
+    // Label
+    it(`canManageLabels = ${expected.canManageLabels}`, () => expect(policy.canManageLabels()).toBe(expected.canManageLabels));
+
     // Task
     it(`canWriteTask = ${expected.canWriteTask}`, () => expect(policy.canWriteTask()).toBe(expected.canWriteTask));
     it(`canDeleteTask(own) = ${expected.canDeleteTaskOwn}`, () => expect(policy.canDeleteTask(true)).toBe(expected.canDeleteTaskOwn));
@@ -62,6 +65,7 @@ const ownerExpected = {
   canRemoveMemberMember: true,
   canChangeRole: true,
   canManageBoard: true,
+  canManageLabels: true,
   canWriteTask: true,
   canDeleteTaskOwn: true,
   canDeleteTaskNotOwn: true,
@@ -85,6 +89,7 @@ const adminExpected = {
   canRemoveMemberMember: true,
   canChangeRole: false,
   canManageBoard: true,
+  canManageLabels: true,
   canWriteTask: true,
   canDeleteTaskOwn: true,
   canDeleteTaskNotOwn: true,
@@ -108,6 +113,7 @@ const memberExpected = {
   canRemoveMemberMember: false,
   canChangeRole: false,
   canManageBoard: false,
+  canManageLabels: true,
   canWriteTask: true,
   canDeleteTaskOwn: true,
   canDeleteTaskNotOwn: false,

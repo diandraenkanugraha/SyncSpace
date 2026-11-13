@@ -15,6 +15,7 @@ import {
 import { WorkspaceService } from '@/services/WorkspaceService';
 import { SupabaseWorkspaceRepository } from '@/repositories/supabase/SupabaseWorkspaceRepository';
 import { SupabaseUserDirectory } from '@/repositories/supabase/SupabaseUserDirectory';
+import { SupabaseTaskRepository } from '@/repositories/supabase/SupabaseTaskRepository';
 import type { Workspace } from '@/domain/entities/Workspace';
 import type { WorkspaceMember } from '@/domain/entities/WorkspaceMember';
 import type { MemberRole } from '@/domain/enums/MemberRole';
@@ -78,6 +79,7 @@ async function buildWorkspaceService(): Promise<Result<WorkspaceService>> {
       data: new WorkspaceService(
         new SupabaseWorkspaceRepository(supabase),
         new SupabaseUserDirectory(),
+        new SupabaseTaskRepository(supabase),
       ),
     };
   } catch {

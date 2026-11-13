@@ -29,6 +29,10 @@ export abstract class PermissionPolicy {
   // --- Board ---
   abstract canManageBoard(): boolean;
 
+  // --- Label ---
+  /** Buat/ubah/hapus label workspace (PRD Bagian 4: semua peran). */
+  abstract canManageLabels(): boolean;
+
   // --- Task ---
   abstract canWriteTask(): boolean;
   /** Hapus task; isOwnContent = task milik sendiri. */

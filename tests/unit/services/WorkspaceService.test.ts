@@ -10,20 +10,25 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { WorkspaceService } from '@/services/WorkspaceService';
 import { InMemoryWorkspaceRepository } from '../../fakes/InMemoryWorkspaceRepository';
 import { InMemoryUserDirectory } from '../../fakes/InMemoryUserDirectory';
+import { InMemoryTaskRepository } from '../../fakes/InMemoryTaskRepository';
 import { MemberRole } from '@/domain/enums/MemberRole';
 import { WorkspaceType } from '@/domain/enums/WorkspaceType';
 import { Workspace } from '@/domain/entities/Workspace';
 import { WorkspaceMember } from '@/domain/entities/WorkspaceMember';
+import { TaskCard } from '@/domain/entities/TaskCard';
+import { Priority } from '@/domain/enums/Priority';
 import { RepositoryError } from '@/repositories/RepositoryError';
 
 let repo: InMemoryWorkspaceRepository;
+let taskRepo: InMemoryTaskRepository;
 let userDir: InMemoryUserDirectory;
 let service: WorkspaceService;
 
 beforeEach(() => {
   repo = new InMemoryWorkspaceRepository();
+  taskRepo = new InMemoryTaskRepository();
   userDir = new InMemoryUserDirectory();
-  service = new WorkspaceService(repo, userDir);
+  service = new WorkspaceService(repo, userDir, taskRepo);
 });
 
 function makeGroupWorkspace(ownerId: string, id = 'ws-group'): Workspace {
@@ -484,6 +489,83 @@ describe('WorkspaceService', () => {
       const result = await service.removeMember('user-1', ws.id, 'user-2');
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.code).toBe('INTERNAL');
+    });
+
+    // --- Utang M2 (PRD 16.2): assignee dikosongkan SEBELUM anggota dihapus ---
+    function makeTask(id: string, columnId: string, assigneeId: string | null): TaskCard {
+      const now = new Date().toISOString();
+      return new TaskCard(id, columnId, assigneeId, 'user-1', 'Judul', null, Priority.Medium, null, 1000, now, now);
+    }
+
+    it('keluar sendiri: assignee task dikosongkan dulu, baru anggota dihapus', async () => {
+      const ws = repo.seed(makeGroupWorkspace('user-1'));
+      repo.seedMember(ws.id, makeMember('user-1', MemberRole.Owner, 'Owner', 'o@test.com'));
+      repo.seedMember(ws.id, makeMember('user-2', MemberRole.Member, 'Member', 'm@test.com'));
+      taskRepo.seed(makeTask('task-1', 'col-1', 'user-2'));
+
+      const result = await service.removeMember('user-2', ws.id, 'user-2');
+      expect(result.ok).toBe(true);
+      expect(taskRepo.tasks.get('task-1')?.assigneeId).toBeNull();
+      // Urutan: clearAssigneeInWorkspace sebelum removeMember.
+      expect(taskRepo.callLog).toEqual(['clearAssigneeInWorkspace']);
+    });
+
+    it('urutan panggilan: clearAssigneeInWorkspace -> workspaceRepository.removeMember', async () => {
+      const ws = repo.seed(makeGroupWorkspace('user-1'));
+      repo.seedMember(ws.id, makeMember('user-1', MemberRole.Owner, 'Owner', 'o@test.com'));
+      repo.seedMember(ws.id, makeMember('user-2', MemberRole.Member, 'Member', 'm@test.com'));
+
+      const order: string[] = [];
+      const originalClear = taskRepo.clearAssigneeInWorkspace.bind(taskRepo);
+      const originalRemove = repo.removeMember.bind(repo);
+      taskRepo.clearAssigneeInWorkspace = async (workspaceId: string, userId: string) => {
+        order.push('clearAssigneeInWorkspace');
+        await originalClear(workspaceId, userId);
+      };
+      repo.removeMember = async (workspaceId: string, userId: string) => {
+        order.push('removeMember');
+        return originalRemove(workspaceId, userId);
+      };
+
+      await service.removeMember('user-1', ws.id, 'user-2');
+      expect(order).toEqual(['clearAssigneeInWorkspace', 'removeMember']);
+    });
+
+    it('dikeluarkan: assignee task dikosongkan dulu, baru anggota dihapus', async () => {
+      const ws = repo.seed(makeGroupWorkspace('user-1'));
+      repo.seedMember(ws.id, makeMember('user-1', MemberRole.Owner, 'Owner', 'o@test.com'));
+      repo.seedMember(ws.id, makeMember('user-2', MemberRole.Member, 'Member', 'm@test.com'));
+      taskRepo.seed(makeTask('task-1', 'col-1', 'user-2'));
+
+      const result = await service.removeMember('user-1', ws.id, 'user-2');
+      expect(result.ok).toBe(true);
+      expect(taskRepo.tasks.get('task-1')?.assigneeId).toBeNull();
+      expect(repo.members.get(ws.id)?.has('user-2')).toBe(false);
+    });
+
+    it('clearAssignee gagal -> penghapusan dibatalkan, INTERNAL, anggota tetap ada', async () => {
+      const ws = repo.seed(makeGroupWorkspace('user-1'));
+      repo.seedMember(ws.id, makeMember('user-1', MemberRole.Owner, 'Owner', 'o@test.com'));
+      repo.seedMember(ws.id, makeMember('user-2', MemberRole.Member, 'Member', 'm@test.com'));
+      taskRepo.failClearAssignee = true;
+
+      const result = await service.removeMember('user-1', ws.id, 'user-2');
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.code).toBe('INTERNAL');
+      // removeMember tidak pernah dipanggil: anggota masih ada.
+      expect(repo.members.get(ws.id)?.has('user-2')).toBe(true);
+      // callLog hanya clearAssignee yang gagal.
+      expect(taskRepo.callLog).toEqual(['clearAssigneeInWorkspace']);
+    });
+
+    it('anggota tanpa task: clearAssignee tetap dipanggil (aman), sukses', async () => {
+      const ws = repo.seed(makeGroupWorkspace('user-1'));
+      repo.seedMember(ws.id, makeMember('user-1', MemberRole.Owner, 'Owner', 'o@test.com'));
+      repo.seedMember(ws.id, makeMember('user-2', MemberRole.Member, 'Member', 'm@test.com'));
+
+      const result = await service.removeMember('user-1', ws.id, 'user-2');
+      expect(result.ok).toBe(true);
+      expect(taskRepo.callLog).toEqual(['clearAssigneeInWorkspace']);
     });
   });
 });
