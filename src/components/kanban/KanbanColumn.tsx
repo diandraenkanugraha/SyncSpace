@@ -1,0 +1,276 @@
+/**
+ * Komponen Kolom Kanban (M3).
+ * Menampilkan nama kolom, badge isDone, jumlah task, daftar kartu task,
+ * dan aksi manajemen kolom (ubah nama, status isDone, hapus) jika diizinkan policy.
+ */
+
+'use client';
+
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { HugeiconsIcon } from '@hugeicons/react';
+import {
+  Add01Icon,
+  Edit02Icon,
+  Delete02Icon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { TaskCard } from '@/components/kanban/TaskCard';
+import type { ColumnResponseData, TaskResponseData } from '@/controllers/boardController';
+import type { LabelResponseData } from '@/controllers/labelController';
+
+interface KanbanColumnProps {
+  column: ColumnResponseData;
+  tasks: readonly TaskResponseData[];
+  labels: readonly LabelResponseData[];
+  canManageBoard: boolean;
+  onAddTask: (columnId: string) => void;
+  onSelectTask: (task: TaskResponseData) => void;
+  onRefresh: () => void;
+}
+
+export function KanbanColumn({
+  column,
+  tasks,
+  labels,
+  canManageBoard,
+  onAddTask,
+  onSelectTask,
+  onRefresh,
+}: KanbanColumnProps) {
+  // Edit column state
+  const [editOpen, setEditOpen] = useState(false);
+  const [colName, setColName] = useState(column.name);
+  const [isDone, setIsDone] = useState(column.isDone);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  // Delete column state
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  async function handleUpdateColumn(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = colName.trim();
+    if (!trimmed) {
+      toast.error('Nama kolom wajib diisi.');
+      return;
+    }
+    if (trimmed.length > 40) {
+      toast.error('Nama kolom maksimal 40 karakter.');
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      const res = await fetch(`/api/columns/${column.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmed,
+          isDone,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        toast.error(json.error?.message ?? 'Gagal memperbarui kolom.');
+        return;
+      }
+      toast.success('Kolom berhasil diperbarui!');
+      setEditOpen(false);
+      onRefresh();
+    } catch {
+      toast.error('Terjadi kesalahan jaringan.');
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function handleDeleteColumn() {
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/columns/${column.id}`, {
+        method: 'DELETE',
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        // Tampilkan pesan error server bila ditolak (misal CONFLICT: masih ada task atau tinggal 1 kolom)
+        toast.error(json.error?.message ?? 'Gagal menghapus kolom.');
+        return;
+      }
+      toast.success('Kolom berhasil dihapus.');
+      setDeleteOpen(false);
+      onRefresh();
+    } catch {
+      toast.error('Terjadi kesalahan jaringan.');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col w-72 sm:w-80 shrink-0 rounded-xl border border-border bg-card/60 p-3 shadow-xs max-h-[calc(100vh-12rem)]">
+      {/* Header Kolom */}
+      <div className="flex items-center justify-between pb-2.5 border-b border-border/60">
+        <div className="flex items-center gap-2 min-w-0">
+          <h3 className="font-semibold text-sm truncate" title={column.name}>
+            {column.name}
+          </h3>
+          <Badge variant="secondary" className="h-5 px-1.5 text-[10px] shrink-0 font-normal">
+            {tasks.length}
+          </Badge>
+          {column.isDone && (
+            <Badge variant="outline" className="h-5 px-1.5 text-[10px] gap-1 shrink-0 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+              <HugeiconsIcon icon={Tick02Icon} className="size-2.5" />
+              Done
+            </Badge>
+          )}
+        </div>
+
+        {canManageBoard && (
+          <div className="flex items-center gap-1 shrink-0">
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => {
+                setColName(column.name);
+                setIsDone(column.isDone);
+                setEditOpen(true);
+              }}
+              title="Ubah Kolom"
+            >
+              <HugeiconsIcon icon={Edit02Icon} className="size-3 text-muted-foreground" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={() => setDeleteOpen(true)}
+              className="text-destructive hover:text-destructive"
+              title="Hapus Kolom"
+            >
+              <HugeiconsIcon icon={Delete02Icon} className="size-3" />
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Daftar Task (Vertical Scroll) */}
+      <div className="flex-1 overflow-y-auto py-2.5 space-y-2 min-h-24 pr-1">
+        {tasks.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-border/80 p-4 text-center">
+            <p className="text-xs text-muted-foreground">Belum ada task.</p>
+          </div>
+        ) : (
+          tasks.map((task) => (
+            <TaskCard
+              key={task.id}
+              task={task}
+              labels={labels}
+              onClick={() => onSelectTask(task)}
+            />
+          ))
+        )}
+      </div>
+
+      {/* Tombol Tambah Task */}
+      <div className="pt-2 border-t border-border/60">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onAddTask(column.id)}
+          className="w-full justify-start text-xs text-muted-foreground hover:text-foreground gap-1.5"
+        >
+          <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
+          Tambah Task
+        </Button>
+      </div>
+
+      {/* Dialog Ubah Kolom */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="sm:max-w-md">
+          <form onSubmit={handleUpdateColumn}>
+            <DialogHeader>
+              <DialogTitle>Ubah Kolom</DialogTitle>
+              <DialogDescription>Perbarui nama kolom atau tandai sebagai kolom selesai.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor={`col-name-${column.id}`}>
+                  Nama Kolom <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id={`col-name-${column.id}`}
+                  value={colName}
+                  onChange={(e) => setColName(e.target.value)}
+                  maxLength={40}
+                  disabled={savingEdit}
+                  required
+                  autoFocus
+                />
+                <p className="text-xs text-muted-foreground">1-40 karakter.</p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id={`col-done-${column.id}`}
+                  checked={isDone}
+                  onChange={(e) => setIsDone(e.target.checked)}
+                  disabled={savingEdit}
+                  className="rounded border-input text-primary focus:ring-ring size-4"
+                />
+                <Label htmlFor={`col-done-${column.id}`} className="cursor-pointer text-xs">
+                  Tandai sebagai kolom selesai (is_done)
+                </Label>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditOpen(false)} disabled={savingEdit}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={savingEdit}>
+                {savingEdit ? 'Menyimpan...' : 'Simpan Perubahan'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Konfirmasi Hapus Kolom */}
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-destructive">Hapus Kolom?</DialogTitle>
+            <DialogDescription>
+              Apakah Anda yakin ingin menghapus kolom &ldquo;{column.name}&rdquo;? Kolom tidak dapat dihapus jika masih terdapat task di dalamnya atau jika tersisa satu kolom saja.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-4">
+            <Button type="button" variant="outline" onClick={() => setDeleteOpen(false)} disabled={deleting}>
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleDeleteColumn}
+              disabled={deleting}
+            >
+              {deleting ? 'Menghapus...' : 'Ya, Hapus Kolom'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

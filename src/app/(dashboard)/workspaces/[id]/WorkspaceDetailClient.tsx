@@ -43,6 +43,7 @@ import {
 } from '@/components/ui/select';
 import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { MemberRole } from '@/domain/enums/MemberRole';
+import { BoardList } from '@/components/kanban/BoardList';
 import type { WorkspaceResponseData, MemberResponseData } from '@/controllers/workspaceController';
 
 interface WorkspaceDetailClientProps {
@@ -405,6 +406,13 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
             </div>
           </CardHeader>
         </Card>
+
+        {/* Daftar Board Kanban (M3) */}
+        <BoardList
+          workspaceId={workspaceId}
+          canManageBoard={Boolean(policy?.canManageBoard())}
+          canManageLabels={Boolean(policy?.canManageLabels())}
+        />
 
         {/* Daftar Anggota */}
         <Card>
