@@ -1,5 +1,5 @@
 /**
- * POST /api/auth/logout (butuh sesi; 401 jika tidak ada).
+ * POST /api/auth/logout (idempoten, tidak mewajibkan sesi).
  * Route tipis; logika di AuthController.
  */
 

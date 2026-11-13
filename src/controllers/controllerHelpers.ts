@@ -37,12 +37,13 @@ export function userToResponse(user: User): UserResponseData {
 
 /** Ubah Result apa pun menjadi NextResponse dengan status yang benar. */
 export function resultToResponse<T>(result: Result<T>): NextResponse {
+  const headers = { 'Cache-Control': 'no-store' };
   if (result.ok) {
-    return NextResponse.json({ ok: true, data: result.data }, { status: 200 });
+    return NextResponse.json({ ok: true, data: result.data }, { status: 200, headers });
   }
   return NextResponse.json(
     { ok: false, error: result.error },
-    { status: errorCodeToStatus(result.error.code) },
+    { status: errorCodeToStatus(result.error.code), headers },
   );
 }
 
