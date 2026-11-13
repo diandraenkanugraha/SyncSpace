@@ -5,6 +5,7 @@
  * tombol Back tidak boleh menampilkan konten terproteksi).
  */
 
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/supabase/session';
 import { ProfileService } from '@/services/ProfileService';
@@ -42,7 +43,13 @@ export default async function DashboardPage() {
             <p className="text-sm text-muted-foreground">
               {user ? `Halo, ${user.displayName}!` : 'Halo!'} Selamat datang di SyncSpace.
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <Link
+                href="/workspaces"
+                className="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+              >
+                Buka Workspace
+              </Link>
               <LogoutButton />
             </div>
           </CardContent>
