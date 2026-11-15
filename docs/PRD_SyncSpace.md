@@ -1,6 +1,6 @@
 # Tambalan PRD untuk M3 (salin ke docs/PRD_SyncSpace.md)
 
-Commit yang disarankan: `docs(prd): catat perubahan M3 (board, task, label, SQL 003)`
+Commit yang disarankan: `docs(prd): catat perubahan M4 (move dengan index, drag-and-drop)`
 
 ---
 
@@ -15,7 +15,7 @@ Dibuat: 8 November 2026, diperbarui 13 November 2026 - Status: M0-M2 terbukti (1
 dengan:
 
 ```
-Dibuat: 8 November 2026, diperbarui 14 November 2026 - Status: M0-M3 terbukti (14 November 2026); fitur M4-M8 masih **Rancangan** sampai ada bukti implementasi
+diperbarui 15 November 2026 - Status: M0-M4 terbukti (15 November 2026); fitur M5-M8 masih **Rancangan** sampai ada bukti implementasi
 ```
 
 ---
@@ -39,6 +39,21 @@ Dibuat: 8 November 2026, diperbarui 14 November 2026 - Status: M0-M3 terbukti (1
 | 11 | `PUT /api/tasks/:id/labels` non-atomik: insert label baru dulu, lalu hapus yang dilepas | Tanpa RPC SQL baru agar tidak memperbesar permukaan skema |
 | 12 | Pemindahan kolom di M3 lewat `PATCH /api/tasks/:id` dengan `columnId` (posisi di akhir kolom, `positionAtEnd`). Posisi presisi dan drag-and-drop dikerjakan di M4 | Sesuai cakupan milestone |
 | 13 | `created_by` board, task, dan label diambil dari sesi, bukan body request | Mencegah pemalsuan pembuat |
+
+---
+
+### 2.5 Perubahan selama implementasi M4 (disetujui pemilik proyek, 14-15 November 2026)
+
+| # | Perubahan | Alasan |
+|---|---|---|
+| 1 | Kontrak pindah task di Bagian 9 diganti dari `{ columnId, position }` menjadi `POST /api/tasks/:id/move { columnId, index }`. `index` = indeks tujuan di kolom tujuan pada daftar TANPA task yang dipindah, urut posisi naik (0..10000, bilangan bulat). Klien tidak mengirim angka posisi | Klien tidak perlu tahu posisi numerik; server satu-satunya penentu urutan |
+| 2 | Server menghitung posisi lewat fungsi murni `computePlacement`: kolom kosong 1000; paling atas posisi pertama / 2; paling bawah terakhir + 1000; di tengah (A+B)/2. Bila selisih tetangga < 0.001, seluruh kolom dinomori ulang 1000, 2000, ... (`renumberPositions`) | Bagian 6 (numeric); mencegah presisi habis |
+| 3 | Index melebihi jumlah task di kolom tujuan dijepit ke ujung bawah (respons 200), bukan ditolak | Perilaku terukur 15 Nov; aman |
+| 4 | Pindah ke kolom dan index yang sama bersifat idempoten (200, tanpa perubahan data) | Menghindari penulisan sia-sia |
+| 5 | Kolom tujuan harus milik board yang sama dengan task (lebih ketat daripada satu workspace); selain itu ditolak. Resource yang tidak terlihat pengguna dibalas 404 | Sejalan dengan perubahan 2.4 butir 8 |
+| 6 | `PATCH /api/tasks/:id` dengan `columnId` (M3) tetap ada untuk dropdown Status (posisi di akhir kolom) | Alternatif tanpa drag untuk layar kecil |
+| 7 | Logika urutan klien (`applyMove`, `resolveDropIndex`, `isBelowMidpoint`) berupa fungsi murni di `lib/utils/kanban.ts`, memakai `computePlacement` dan `renumberPositions` yang sama dengan server, dan diuji Vitest | State lokal selalu sama dengan hasil server; terpisah dari dnd-kit |
+| 8 | UI: dnd-kit (PointerSensor jarak 8 px, TouchSensor tunda 200 ms, KeyboardSensor), pembaruan optimistik, rollback dan toast "Gagal memindahkan task. Posisi dikembalikan." bila gagal, satu move sekaligus (`useRef`), pengumuman pembaca layar berbahasa Indonesia | Bagian US-D4 |
 
 ---
 
@@ -78,6 +93,14 @@ Catatan: `lib/utils/position.ts`, `lib/utils/deadline.ts`, dan `lib/utils/kanban
 - Repository daftar (`listByWorkspace`, `listByColumnIds`) melewati baris yang gagal dikonversi menjadi entitas tanpa menampilkan galat.
 - Setelah penghapusan kolom ditolak, dialog konfirmasi tetap terbuka (toast penolakan tampil).
 - Diagram Class 5 belum memuat kelas tambahan M1, M2, dan M3.
+
+### 16.4 Utang teknis dan butir terbuka dari M4
+
+- Renumber non-atomik (satu update per task). Pada renumber lintas kolom, task sempat berada di kolom baru dengan posisi 1000; bila langkah kedua gagal urutan bisa kacau. Pemindahan bersamaan oleh dua pengguna: yang terakhir menang. Catat di laporan Bab 5.2.
+- Pesan galat `targetColumn.boardId !== board.id` di `TaskService.move` berbunyi "bukan milik workspace yang sama"; yang dicek board. Perbaiki teksnya (kecil).
+- Touch (TouchSensor 200 ms) belum diuji di perangkat nyata. UI Member dan Light mode belum diuji di browser untuk drag.
+- Klien hanya memperbarui posisi task yang dipindah dari respons server; task lain di kolom yang dinomori ulang diperbarui pada refresh berikutnya (urutan relatif tetap benar).
+- Diagram Class 5 belum memuat kelas M4 (`MoveTaskParams`, `TaskRepository.updatePositions`).
 
 ---
 
