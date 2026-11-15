@@ -163,6 +163,19 @@ export class TaskCard {
   }
 
   /**
+   * Tetapkan kolom dan posisi sekaligus (untuk renumber M4).
+   * Validasi: columnId tidak kosong, posisi finite > 0.
+   */
+  setColumnAndPosition(columnId: string, position: number): void {
+    const trimmed = columnId.trim();
+    if (!trimmed) throw new DomainValidationError('ID kolom tidak boleh kosong.');
+    if (!Number.isFinite(position) || position <= 0)
+      throw new DomainValidationError('Posisi task harus number positif dan finite.');
+    this._columnId = trimmed;
+    this._position = position;
+  }
+
+  /**
    * Terlambat = deadline lewat dan kolom belum is_done (PRD Bagian 5, US-F1).
    * Task tanpa deadline tidak pernah terlambat.
    */

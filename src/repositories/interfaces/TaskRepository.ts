@@ -42,6 +42,12 @@ export interface TaskRepository extends Repository<TaskCard> {
   /** Jumlah task di satu kolom (untuk larangan hapus kolom berisi task). */
   countByColumn(columnId: string): Promise<number>;
 
+  /**
+   * Perbarui posisi banyak task sekaligus (untuk renumber M4).
+   * Satu update per task; gagal -> RepositoryError.
+   */
+  updatePositions(updates: Array<{ id: string; position: number }>): Promise<void>;
+
   // --- Relasi task_labels ---
   /** Id label yang terpasang pada task. */
   listLabelIds(taskId: string): Promise<string[]>;

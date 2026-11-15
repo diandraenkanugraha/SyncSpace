@@ -70,6 +70,13 @@ export const setTaskLabelsSchema = z.object({
   }),
 });
 
+/** POST /api/tasks/:id/move {columnId, index} */
+export const moveTaskSchema = z.object({
+  columnId: z.uuid({ error: 'ID kolom tidak valid.' }),
+  index: z.int({ error: 'Index harus bilangan bulat.' }).min(0, { error: 'Index tidak boleh negatif.' }).max(10000, { error: 'Index terlalu besar.' }),
+});
+
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type SetTaskLabelsInput = z.infer<typeof setTaskLabelsSchema>;
+export type MoveTaskInput = z.infer<typeof moveTaskSchema>;

@@ -230,4 +230,23 @@ export class SupabaseTaskRepository extends SupabaseBaseRepository<TaskCard> imp
       throw new RepositoryError('Gagal mengosongkan assignee task.', updateError.code);
     }
   }
+
+  /**
+   * Perbarui posisi banyak task (M4 renumber).
+   * Satu .update({ position }).eq('id', id) per task.
+   * Gagal -> RepositoryError.
+   */
+  async updatePositions(updates: Array<{ id: string; position: number }>): Promise<void> {
+    for (const { id, position } of updates) {
+      const { error } = await this.supabase
+        .from('tasks')
+        .update({ position })
+        .eq('id', id);
+
+      if (error) {
+        console.error('[repo/task] gagal updatePositions:', error.code);
+        throw new RepositoryError('Gagal memperbarui posisi task.', error.code);
+      }
+    }
+  }
 }

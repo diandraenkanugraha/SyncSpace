@@ -27,6 +27,7 @@ export class InMemoryTaskRepository implements TaskRepository {
   failUpdate = false;
   failDelete = false;
   failClearAssignee = false;
+  failUpdatePositions = false;
 
   async findById(id: string): Promise<TaskCard | null> {
     if (this.failFind) throw new RepositoryError('Gagal mencari task.');
@@ -113,6 +114,18 @@ export class InMemoryTaskRepository implements TaskRepository {
       if (task.assigneeId === userId) task.assignTo(null);
     }
     void workspaceId;
+  }
+
+  async updatePositions(updates: Array<{ id: string; position: number }>): Promise<void> {
+    this.callLog.push('updatePositions');
+    if (this.failUpdatePositions) throw new RepositoryError('Gagal memperbarui posisi task.');
+    for (const { id, position } of updates) {
+      const task = this.tasks.get(id);
+      if (task) {
+        // Gunakan method entitas untuk validasi
+        task.setColumnAndPosition(task.columnId, position);
+      }
+    }
   }
 
   /** Helper test: seed task langsung. */

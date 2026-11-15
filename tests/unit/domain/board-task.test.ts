@@ -185,6 +185,18 @@ describe('TaskCard', () => {
     expect(() => task?.moveToColumn('   ', 3000)).toThrow(DomainValidationError);
   });
 
+  it('setColumnAndPosition: validasi kolom dan posisi > 0 finite', () => {
+    const task = taskFromRecord(taskRecord());
+    task?.setColumnAndPosition('col-3', 5000);
+    expect(task?.columnId).toBe('col-3');
+    expect(task?.position).toBe(5000);
+    expect(() => task?.setColumnAndPosition('   ', 1000)).toThrow(DomainValidationError);
+    expect(() => task?.setColumnAndPosition('col-4', 0)).toThrow(DomainValidationError);
+    expect(() => task?.setColumnAndPosition('col-4', -1)).toThrow(DomainValidationError);
+    expect(() => task?.setColumnAndPosition('col-4', NaN)).toThrow(DomainValidationError);
+    expect(() => task?.setColumnAndPosition('col-4', Infinity)).toThrow(DomainValidationError);
+  });
+
   it('isOverdue: lewat deadline + belum is_done; kolom is_done tidak pernah terlambat', () => {
     const overdue = taskFromRecord(taskRecord({ due_date: '2026-11-12T23:59:00+07:00' }));
     expect(overdue?.isOverdue(NOW, false)).toBe(true);

@@ -331,3 +331,186 @@ describe('TaskService label workspace (US-D5)', () => {
     if (!result.ok) expect(result.error.code).toBe('NOT_FOUND');
   });
 });
+
+describe('TaskService.move()', () => {
+  it('dalam kolom: naik (index lebih kecil)', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId, { position: 3000 }));
+    taskRepo.seed(makeTask('task-2', scenario.columnId, { position: 2000 }));
+    taskRepo.seed(makeTask('task-3', scenario.columnId, { position: 1000 }));
+
+    // Pindah task-1 (pos 3000) ke index 0 (paling atas)
+    const result = await service.move('owner-1', 'task-1', { columnId: scenario.columnId, index: 0 });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.task.position).toBeLessThan(2000); // di atas task-3 (1000) -> 500
+    }
+  });
+
+  it('dalam kolom: turun (index lebih besar)', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId, { position: 1000 }));
+    taskRepo.seed(makeTask('task-2', scenario.columnId, { position: 2000 }));
+    taskRepo.seed(makeTask('task-3', scenario.columnId, { position: 3000 }));
+
+    // Pindah task-1 (pos 1000) ke index 3 (palung bawah)
+    const result = await service.move('owner-1', 'task-1', { columnId: scenario.columnId, index: 3 });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.task.position).toBeGreaterThan(3000); // di bawah task-3 -> 4000
+    }
+  });
+
+  it('antar kolom: pindah ke kolom kosong', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId, { position: 1000 }));
+
+    const result = await service.move('owner-1', 'task-1', { columnId: scenario.column2Id, index: 0 });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.task.columnId).toBe(scenario.column2Id);
+      expect(result.data.task.position).toBe(1000); // kolom kosong -> 1000
+    }
+  });
+
+  it('antar kolom: pindah ke ujung atas kolom target', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId, { position: 1000 }));
+    taskRepo.seed(makeTask('task-lama', scenario.column2Id, { position: 2000 }));
+
+    const result = await service.move('owner-1', 'task-1', { columnId: scenario.column2Id, index: 0 });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.task.columnId).toBe(scenario.column2Id);
+      expect(result.data.task.position).toBe(1000); // di atas 2000 -> 1000
+    }
+  });
+
+  it('antar kolom: pindah ke ujung bawah kolom target', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId, { position: 1000 }));
+    taskRepo.seed(makeTask('task-lama', scenario.column2Id, { position: 2000 }));
+
+    const result = await service.move('owner-1', 'task-1', { columnId: scenario.column2Id, index: 1 });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.task.columnId).toBe(scenario.column2Id);
+      expect(result.data.task.position).toBe(3000); // di bawah 2000 -> 3000
+    }
+  });
+
+  it('renumber: selisih sangat kecil memicu renumber seluruh kolom', async () => {
+    const scenario = seedScenario();
+    // Buat posisi dengan celah < MIN_POSITION_GAP (0.001)
+    taskRepo.seed(makeTask('task-1', scenario.columnId, { position: 1000 }));
+    taskRepo.seed(makeTask('task-2', scenario.columnId, { position: 1000.0005 })); // celah 0.0005 < 0.001
+    taskRepo.seed(makeTask('task-3', scenario.columnId, { position: 1000.001 }));
+
+    // Pindah task-1 ke tengah (index 1) -> trigger renumber
+    const result = await service.move('owner-1', 'task-1', { columnId: scenario.columnId, index: 1 });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      // Setelah renumber: posisi harus 1000, 2000, 3000 berurutan
+      const allTasks = await taskRepo.listByColumnIds([scenario.columnId]);
+      const positions = allTasks.map((t) => t.task.position).sort((a, b) => a - b);
+      expect(positions).toEqual([1000, 2000, 3000]);
+      // Urutan id: task-2 (index 0), task-1 (index 1), task-3 (index 2)
+      expect(allTasks[0].task.id).toBe('task-2');
+      expect(allTasks[1].task.id).toBe('task-1');
+      expect(allTasks[2].task.id).toBe('task-3');
+    }
+  });
+
+  it('non-anggota -> NOT_FOUND', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId));
+    const result = await service.move('orang-lain', 'task-1', { columnId: scenario.columnId, index: 0 });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe('NOT_FOUND');
+  });
+
+  it('kolom tujuan workspace lain -> VALIDATION_ERROR', async () => {
+    const scenario = seedScenario();
+    // Buat workspace & board lain
+    const ws2 = new Workspace('ws-2', 'owner-2', 'Group', null, WorkspaceType.Group, NOW_ISO, NOW_ISO);
+    wsRepo.seed(ws2);
+    wsRepo.seedMember(ws2.id, new WorkspaceMember('owner-1', 'Owner', 'owner@test.com', MemberRole.Owner, NOW_ISO));
+    const board2 = boardRepo.seed(new Board('board-2', ws2.id, 'owner-1', 'Board B', null, NOW_ISO, NOW_ISO));
+    const col2 = colRepo.seed(new BoardColumn('col-3', board2.id, 'To Do', 1000, false, NOW_ISO));
+
+    taskRepo.seed(makeTask('task-1', scenario.columnId));
+
+    const result = await service.move('owner-1', 'task-1', { columnId: col2.id, index: 0 });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe('VALIDATION_ERROR');
+      expect(result.error.message).toBe('Kolom tujuan bukan milik workspace yang sama.');
+    }
+  });
+
+  it('index bukan integer >= 0 -> VALIDATION_ERROR', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId));
+
+    // Negatif
+    let result = await service.move('owner-1', 'task-1', { columnId: scenario.columnId, index: -1 });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe('VALIDATION_ERROR');
+
+    // Float
+    result = await service.move('owner-1', 'task-1', { columnId: scenario.columnId, index: 1.5 });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('repo updatePositions gagal -> INTERNAL', async () => {
+    const scenario = seedScenario();
+    // Buat celah < MIN_POSITION_GAP untuk trigger renumber
+    taskRepo.seed(makeTask('task-1', scenario.columnId, { position: 1000 }));
+    taskRepo.seed(makeTask('task-2', scenario.columnId, { position: 1000.0005 }));
+    taskRepo.seed(makeTask('task-3', scenario.columnId, { position: 1000.001 }));
+    taskRepo.failUpdatePositions = true;
+
+    // Pindah task-1 ke index 1 (di antara task-2 dan task-3) -> trigger renumber
+    const result = await service.move('owner-1', 'task-1', { columnId: scenario.columnId, index: 1 });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe('INTERNAL');
+  });
+
+  it('urutan akhir benar setelah pindah antar kolom dengan renumber', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId, { position: 1000 }));
+    taskRepo.seed(makeTask('task-2', scenario.column2Id, { position: 1000.0005 })); // trigger renumber
+    taskRepo.seed(makeTask('task-3', scenario.column2Id, { position: 1000.001 }));
+
+    // Pindah task-1 ke col-2 index 1
+    const result = await service.move('owner-1', 'task-1', { columnId: scenario.column2Id, index: 1 });
+    expect(result.ok).toBe(true);
+
+    // Verifikasi urutan di col-2: task-2, task-1, task-3 -> posisi 1000, 2000, 3000
+    const col2Tasks = await taskRepo.listByColumnIds([scenario.column2Id]);
+    const positions = col2Tasks.map((t) => t.task.position).sort((a, b) => a - b);
+    expect(positions).toEqual([1000, 2000, 3000]);
+    expect(col2Tasks[0].task.id).toBe('task-2');
+    expect(col2Tasks[1].task.id).toBe('task-1');
+    expect(col2Tasks[2].task.id).toBe('task-3');
+
+    // task-1 tidak lagi di col-1
+    const col1Tasks = await taskRepo.listByColumnIds([scenario.columnId]);
+    expect(col1Tasks.length).toBe(0);
+  });
+
+  it('idempoten: pindah ke kolom sama index sama -> sukses tanpa ubah', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId, { position: 1000 }));
+    taskRepo.seed(makeTask('task-2', scenario.columnId, { position: 2000 }));
+
+    // task-1 sudah di index 0
+    const result = await service.move('owner-1', 'task-1', { columnId: scenario.columnId, index: 0 });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.task.position).toBe(1000);
+      expect(result.data.task.columnId).toBe(scenario.columnId);
+    }
+  });
+});

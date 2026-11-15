@@ -17,7 +17,7 @@ import { Priority } from '@/domain/enums/Priority';
 import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { DomainValidationError } from '@/domain/DomainValidationError';
 import { RepositoryError } from '@/repositories/RepositoryError';
-import { positionAtEnd } from '@/lib/utils/position';
+import { positionAtEnd, computePlacement, renumberPositions } from '@/lib/utils/position';
 import { ok, fail, type Result } from '@/lib/result';
 
 /** Task beserta label dan nama assignee (GET /api/tasks/[id]). */
@@ -48,6 +48,11 @@ export interface UpdateTaskParams {
 export interface UpdateLabelParams {
   name?: string;
   color?: string | null;
+}
+
+export interface MoveTaskParams {
+  columnId: string;
+  index: number;
 }
 
 export class TaskService {
@@ -203,6 +208,88 @@ export class TaskService {
 
       const updated = await this.taskRepository.update(task);
       return ok(await this.toDetail(updated, board.workspaceId));
+    } catch (error) {
+      return this.handleCatch(error);
+    }
+  }
+
+  /**
+   * Pindah task ke kolom/posisi presisi (M4).
+   * Body: { columnId, index } — index = indeks tujuan di kolom tujuan (tanpa task yg dipindah).
+   * Idempoten: pindah ke kolom yg sama dgn index yg sama -> sukses.
+   * Catatan: pembaruan renumber tidak atomik; konflik pindah bersamaan menang yang terakhir (keterbatasan, bukan bug).
+   */
+  async move(userId: string, taskId: string, data: MoveTaskParams): Promise<Result<TaskDetail>> {
+    try {
+      const resolved = await this.resolveTask(taskId);
+      if (!resolved) return fail('NOT_FOUND', 'Task tidak ditemukan.');
+
+      const member = await this.workspaceRepository.findMember(resolved.board.workspaceId, userId);
+      if (!member) return fail('NOT_FOUND', 'Anda bukan anggota workspace ini.');
+
+      const policy = PolicyFactory.forRole(member.role);
+      if (!policy.canWriteTask()) {
+        return fail('FORBIDDEN', 'Anda tidak berhak memindahkan task.');
+      }
+
+      const { task, board } = resolved;
+
+      // Validasi index: integer >= 0
+      if (!Number.isInteger(data.index) || data.index < 0) {
+        return fail('VALIDATION_ERROR', 'Index harus bilangan bulat non-negatif.');
+      }
+
+      // Kolom tujuan
+      const targetColumn = await this.columnRepository.findById(data.columnId);
+      if (!targetColumn) return fail('NOT_FOUND', 'Kolom tujuan tidak ditemukan.');
+
+      // Kolom tujuan harus workspace yg sama dengan task (trigger DB guard_task_immutable cadangan)
+      if (targetColumn.boardId !== board.id) {
+        return fail('VALIDATION_ERROR', 'Kolom tujuan bukan milik workspace yang sama.');
+      }
+
+      // Jika pindah ke kolom yg sama dgn index yg sama -> idempoten, baca ulang & return
+      const currentColumnTasks = await this.taskRepository.listByColumnIds([task.columnId]);
+      const currentIndex = currentColumnTasks.findIndex((t) => t.task.id === task.id);
+      if (data.columnId === task.columnId && data.index === currentIndex) {
+        return ok(await this.toDetail(task, board.workspaceId));
+      }
+
+      // Ambil task kolom tujuan URUT POSISI, KECUALI task yg dipindah
+      const targetTasks = await this.taskRepository.listByColumnIds([data.columnId]);
+      const otherPositions = targetTasks
+        .filter((t) => t.task.id !== task.id)
+        .map((t) => t.task.position);
+
+      // Hitung placement
+      const { position, renumber } = computePlacement(otherPositions, data.index);
+
+      if (renumber) {
+        // Renumber: urutkan ids dengan task dipindah disisipkan di index
+        const targetIds = targetTasks
+          .filter((t) => t.task.id !== task.id)
+          .map((t) => t.task.id);
+        targetIds.splice(data.index, 0, task.id);
+
+        // Jika pindah kolom, update kolom task dulu (posisi dummy, akan ditimpa updatePositions)
+        if (data.columnId !== task.columnId) {
+          task.setColumnAndPosition(data.columnId, 1000);
+          await this.taskRepository.update(task);
+        }
+
+        // Update posisi SEMUA task di kolom tujuan (urutan ids sudah final, termasuk task yg dipindah)
+        const updates = renumberPositions(targetIds);
+        await this.taskRepository.updatePositions(updates);
+      } else {
+        // Tidak renumber: single update task (kolom + posisi)
+        task.setColumnAndPosition(data.columnId, position);
+        await this.taskRepository.update(task);
+      }
+
+      // Baca ulang task untuk respons (jangan insert/embed)
+      const fresh = await this.taskRepository.findById(taskId);
+      if (!fresh) return fail('NOT_FOUND', 'Task tidak ditemukan setelah dipindahkan.');
+      return ok(await this.toDetail(fresh, board.workspaceId));
     } catch (error) {
       return this.handleCatch(error);
     }

@@ -5,7 +5,7 @@
  */
 
 import { NextResponse } from 'next/server';
-import { createTaskSchema, updateTaskSchema, setTaskLabelsSchema } from '@/lib/validations/task';
+import { createTaskSchema, updateTaskSchema, setTaskLabelsSchema, moveTaskSchema } from '@/lib/validations/task';
 import { uuidParamSchema } from '@/lib/validations/workspace';
 import { TaskService, type TaskDetail } from '@/services/TaskService';
 import { SupabaseWorkspaceRepository } from '@/repositories/supabase/SupabaseWorkspaceRepository';
@@ -159,6 +159,32 @@ export async function setTaskLabels(request: Request, context: { params: Promise
   if (!service.ok) return resultToResponse(service);
 
   const result = await service.data.setLabels(session.userId, taskIdResult.data, parsed.data.labelIds);
+  if (!result.ok) return resultToResponse(result);
+
+  return resultToResponse(ok(taskDetailToResponse(result.data)));
+}
+
+/** POST /api/tasks/[id]/move — butuh sesi. */
+export async function moveTask(request: Request, context: { params: Promise<{ id: string }> }): Promise<NextResponse> {
+  const session = await getSession();
+  if (!session) return resultToResponse(fail('UNAUTHENTICATED', 'Anda belum login.'));
+
+  const taskIdResult = await validateUuidParam(context.params, 'id', 'task');
+  if (!taskIdResult.ok) return resultToResponse(taskIdResult);
+
+  const body = await readJson(request);
+  if (body === null) return resultToResponse(fail('VALIDATION_ERROR', 'Body harus berupa JSON.'));
+
+  const parsed = moveTaskSchema.safeParse(body);
+  if (!parsed.success) return resultToResponse(zodToResult(parsed.error));
+
+  const service = await buildTaskService();
+  if (!service.ok) return resultToResponse(service);
+
+  const result = await service.data.move(session.userId, taskIdResult.data, {
+    columnId: parsed.data.columnId,
+    index: parsed.data.index,
+  });
   if (!result.ok) return resultToResponse(result);
 
   return resultToResponse(ok(taskDetailToResponse(result.data)));
