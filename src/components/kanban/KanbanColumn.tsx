@@ -1,7 +1,8 @@
 /**
- * Komponen Kolom Kanban (M3).
+ * Komponen Kolom Kanban (M3 + M4 drag-and-drop).
  * Menampilkan nama kolom, badge isDone, jumlah task, daftar kartu task,
  * dan aksi manajemen kolom (ubah nama, status isDone, hapus) jika diizinkan policy.
+ * M4: useDroppable untuk kolom kosong, SortableContext + verticalListSortingStrategy.
  */
 
 'use client';
@@ -27,9 +28,12 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { TaskCard } from '@/components/kanban/TaskCard';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { useDroppable } from '@dnd-kit/core';
+import { SortableTaskCard } from '@/components/kanban/SortableTaskCard';
 import type { ColumnResponseData, TaskResponseData } from '@/controllers/boardController';
 import type { LabelResponseData } from '@/controllers/labelController';
+import { cn } from '@/lib/utils';
 
 interface KanbanColumnProps {
   column: ColumnResponseData;
@@ -59,6 +63,9 @@ export function KanbanColumn({
   // Delete column state
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  // Droppable untuk area task (kolom bisa menerima drop)
+  const { setNodeRef: setDroppableRef, isOver } = useDroppable({ id: column.id });
 
   async function handleUpdateColumn(e: React.FormEvent) {
     e.preventDefault();
@@ -120,7 +127,13 @@ export function KanbanColumn({
   }
 
   return (
-    <div className="flex flex-col w-72 sm:w-80 shrink-0 rounded-xl border border-border bg-card/60 p-3 shadow-xs max-h-[calc(100vh-12rem)]">
+    <div
+      className={cn(
+        'flex flex-col w-72 sm:w-80 shrink-0 rounded-xl border border-border bg-card/60 p-3 shadow-xs max-h-[calc(100vh-12rem)]',
+        isOver && 'border-primary/50 bg-primary/5', // highlight saat disorot
+      )}
+      ref={setDroppableRef}
+    >
       {/* Header Kolom */}
       <div className="flex items-center justify-between pb-2.5 border-b border-border/60">
         <div className="flex items-center gap-2 min-w-0">
@@ -165,23 +178,29 @@ export function KanbanColumn({
         )}
       </div>
 
-      {/* Daftar Task (Vertical Scroll) */}
-      <div className="flex-1 overflow-y-auto py-2.5 space-y-2 min-h-24 pr-1">
-        {tasks.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border/80 p-4 text-center">
-            <p className="text-xs text-muted-foreground">Belum ada task.</p>
-          </div>
-        ) : (
-          tasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              labels={labels}
-              onClick={() => onSelectTask(task)}
-            />
-          ))
-        )}
-      </div>
+      {/* Daftar Task (Vertical Scroll) - SortableContext untuk dnd-kit */}
+      <SortableContext
+        items={tasks.map((t) => t.id)}
+        strategy={verticalListSortingStrategy}
+      >
+        <div className="flex-1 overflow-y-auto py-2.5 space-y-2 pr-1 min-h-[40px]">
+          {tasks.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-border/80 p-4 text-center min-h-[40px]">
+              <p className="text-xs text-muted-foreground">Belum ada task. Taruh task di sini.</p>
+            </div>
+          ) : (
+            tasks.map((task) => (
+              <SortableTaskCard
+                key={task.id}
+                task={task}
+                labels={labels}
+                onClick={() => onSelectTask(task)}
+                data-dnd-kit-sortable-id={task.id}
+              />
+            ))
+          )}
+        </div>
+      </SortableContext>
 
       {/* Tombol Tambah Task */}
       <div className="pt-2 border-t border-border/60">

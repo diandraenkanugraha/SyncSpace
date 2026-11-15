@@ -1,14 +1,15 @@
 /**
- * Komponen Klien Papan Kanban /boards/[id] (M3).
+ * Komponen Klien Papan Kanban /boards/[id] (M3 + M4 drag-and-drop).
  * Menampilkan kolom horizontal berurutan posisi, kartu task, dialog task,
  * dialog tambah kolom, dan dialog kelola label.
  * View memanggil Route Handlers via fetch (tanpa Supabase langsung).
  * Hak akses dievaluasi melalui PolicyFactory.forRole(myRole).
+ * M4: DndContext + sensor, onDragEnd optimistik + rollback, announcements ID.
  */
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -34,9 +35,29 @@ import { Label } from '@/components/ui/label';
 import { KanbanColumn } from '@/components/kanban/KanbanColumn';
 import { TaskDialog } from '@/components/kanban/TaskDialog';
 import { LabelManager } from '@/components/kanban/LabelManager';
-import { sortByPosition } from '@/lib/utils/kanban';
+import { TaskCard } from '@/components/kanban/TaskCard';
+import {
+  sortByPosition,
+  applyMove,
+  resolveDropIndex,
+  isBelowMidpoint,
+  type KanbanColumnLocal,
+} from '@/lib/utils/kanban';
 import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { MemberRole } from '@/domain/enums/MemberRole';
+import {
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+  DragOverlay,
+  closestCenter,
+  type Announcements,
+} from '@dnd-kit/core';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import type {
   BoardResponseData,
   ColumnResponseData,
@@ -44,6 +65,7 @@ import type {
 } from '@/controllers/boardController';
 import type { LabelResponseData } from '@/controllers/labelController';
 import type { MemberResponseData } from '@/controllers/workspaceController';
+
 
 interface BoardDetailResponse {
   board: BoardResponseData;
@@ -56,6 +78,53 @@ interface BoardDetailResponse {
 interface BoardClientProps {
   boardId: string;
   currentUserId: string;
+}
+
+// Konversi ColumnResponseData -> KanbanColumnLocal untuk logika murni
+function toKanbanColumns(columns: ColumnResponseData[]): KanbanColumnLocal[] {
+  return columns.map((col) => ({
+    id: col.id,
+    tasks: (col.tasks ?? []).map((t) => ({
+      id: t.id,
+      columnId: t.columnId,
+      position: t.position,
+      title: t.title,
+    })),
+    name: col.name,
+    isDone: col.isDone,
+    boardId: col.boardId,
+    createdAt: col.createdAt,
+  }));
+}
+
+// Konversi balik untuk render (menggunakan data server sebagai source of truth untuk properti lain)
+function mergeColumnsForRender(
+  serverColumns: ColumnResponseData[],
+  localColumns: KanbanColumnLocal[],
+): ColumnResponseData[] {
+  // Bangun Map id -> task penuh dari SEMUA task server (lintas kolom)
+  const serverTaskMap = new Map<string, TaskResponseData>();
+  for (const sc of serverColumns) {
+    for (const st of sc.tasks ?? []) {
+      serverTaskMap.set(st.id, st);
+    }
+  }
+
+  const localMap = new Map(localColumns.map((c) => [c.id, c]));
+  return serverColumns.map((sc) => {
+    const lc = localMap.get(sc.id);
+    if (!lc) return sc;
+    return {
+      ...sc,
+      tasks: lc.tasks
+        .map((lt) => {
+          const st = serverTaskMap.get(lt.id);
+          if (!st) return null; // task tidak ada di server -> buang
+          return { ...st, position: lt.position, columnId: lt.columnId };
+        })
+        .filter((t): t is TaskResponseData => t !== null),
+    };
+  });
 }
 
 export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
@@ -78,6 +147,25 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
 
   // Label Manager Dialog state
   const [labelManagerOpen, setLabelManagerOpen] = useState(false);
+
+  // M4: State lokal untuk kolom (single source of truth untuk drag)
+  // Gunakan refreshKey sebagai key untuk reset saat board refresh
+  const [localColumns, setLocalColumns] = useState<KanbanColumnLocal[]>(() =>
+    boardData ? toKanbanColumns(boardData.columns) : [],
+  );
+  const [isMoving, setIsMoving] = useState(false);
+  const isMovingRef = useRef<boolean>(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  // Sinkronkan localColumns saat boardData berubah (refresh)
+  // Gunakan ref untuk menghindari setState di effect pada mount awal
+  const initializedRef = useRef(false);
+  useEffect(() => {
+    if (boardData && initializedRef.current) {
+      setLocalColumns(toKanbanColumns(boardData.columns));
+    }
+    initializedRef.current = true;
+  }, [boardData, refreshKey]);
 
   useEffect(() => {
     let ignore = false;
@@ -128,14 +216,73 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
   const canManageBoard = policy.canManageBoard();
   const canManageLabels = policy.canManageLabels();
 
-  // Kolom berurutan posisi
+  // Kolom untuk render: gabungkan data server (properti lengkap) dengan posisi lokal
   const sortedColumns = useMemo(() => {
     if (!boardData) return [];
-    return sortByPosition(boardData.columns).map((col) => ({
+    const merged = mergeColumnsForRender(boardData.columns, localColumns);
+    return sortByPosition(merged).map((col) => ({
       ...col,
       tasks: col.tasks ? sortByPosition(col.tasks) : [],
     }));
-  }, [boardData]);
+  }, [boardData, localColumns]);
+
+  // Active task untuk DragOverlay
+  const activeTask = useMemo(() => {
+    if (!activeId) return null;
+    return sortedColumns.flatMap((c) => c.tasks).find((t) => t.id === activeId) ?? null;
+  }, [activeId, sortedColumns]);
+
+  // Sensor setup untuk dnd-kit
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 8 }, // klik tetap buka dialog
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 200, tolerance: 5 }, // scroll layar sentuh tetap jalan
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  // Announcements Bahasa Indonesia untuk aksesibilitas
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => {
+      const task = localColumns.flatMap((c) => c.tasks).find((t) => t.id === active.id);
+      const title = task?.title ?? String(active.id);
+      return `Angkat task ${title}`;
+    },
+    onDragMove: ({ over }) => {
+      if (!over) return 'Di area kosong';
+      // Cek apakah over adalah kolom
+      const col = localColumns.find((c) => c.id === over.id);
+      if (col) return `Di atas kolom ${col.name}`;
+      const task = localColumns.flatMap((c) => c.tasks).find((t) => t.id === over.id);
+      const title = task?.title ?? String(over.id);
+      return `Di atas task ${title}`;
+    },
+    onDragOver: ({ over }) => {
+      if (!over) return 'Di area kosong';
+      const col = localColumns.find((c) => c.id === over.id);
+      if (col) return `Di atas kolom ${col.name}`;
+      const task = localColumns.flatMap((c) => c.tasks).find((t) => t.id === over.id);
+      const title = task?.title ?? String(over.id);
+      return `Di atas task ${title}`;
+    },
+    onDragEnd: ({ over }) => {
+      if (!over) return 'Dilepas di area kosong';
+      const col = localColumns.find((c) => c.id === over.id);
+      if (col) return `Dilepas di atas kolom ${col.name}`;
+      const task = localColumns.flatMap((c) => c.tasks).find((t) => t.id === over.id);
+      const title = task?.title ?? String(over.id);
+      return `Dilepas di atas task ${title}`;
+    },
+    onDragCancel: ({ active }) => {
+      const task = localColumns.flatMap((c) => c.tasks).find((t) => t.id === active.id);
+      const title = task?.title ?? String(active.id);
+      return `Drag dibatalkan untuk task ${title}`;
+    },
+  };
 
   async function handleAddColumn(e: React.FormEvent) {
     e.preventDefault();
@@ -192,6 +339,100 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
     setRefreshKey((k) => k + 1);
   }
 
+  // M4: Handle drag end - optimistic update + API call + rollback
+  const handleDragEnd = useCallback(
+    async (event: DragEndEvent) => {
+      // Guard: tolak drag baru jika move sedang berlangsung
+      if (isMovingRef.current) {
+        setActiveId(null);
+        return;
+      }
+
+      const { active, over } = event;
+      if (!over || active.id === over.id) {
+        setActiveId(null);
+        return;
+      }
+
+      const overId = over.id as string;
+      const activeIdStr = active.id as string;
+
+      // Hitung isBelowOver dari event.active.rect.current.translated dan over.rect; bila translated null -> false
+      const translated = event.active.rect.current.translated;
+      const isBelowOver = translated ? isBelowMidpoint(translated, over.rect) : false;
+
+      const dropResult = resolveDropIndex({
+        columns: localColumns,
+        activeId: activeIdStr,
+        overId,
+        isBelowOver,
+      });
+
+      if (!dropResult) {
+        setActiveId(null);
+        return;
+      }
+
+      const { columnId: toColumnId, index } = dropResult;
+
+      // Cek apakah posisi benar-benar berubah
+      const taskInCol = localColumns.flatMap((c) => c.tasks).find((t) => t.id === activeIdStr);
+      if (taskInCol && taskInCol.columnId === toColumnId) {
+        const targetCol = localColumns.find((c) => c.id === toColumnId);
+        if (targetCol) {
+          const currentIndex = targetCol.tasks.findIndex((t) => t.id === activeIdStr);
+          if (currentIndex === index) {
+            setActiveId(null);
+            return; // tidak berubah
+          }
+        }
+      }
+
+      // Optimistic update
+      const snapshot = localColumns;
+      setLocalColumns(applyMove(localColumns, activeIdStr, toColumnId, index));
+      setIsMoving(true);
+      isMovingRef.current = true;
+
+      try {
+        const res = await fetch(`/api/tasks/${activeIdStr}/move`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ columnId: toColumnId, index }),
+          credentials: 'same-origin',
+        });
+
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          throw new Error(json.error?.message ?? 'Gagal memindahkan task.');
+        }
+
+        // Sukses: replace task dengan data dari server (posisi dari server)
+        const serverTask = json.data as TaskResponseData;
+        setLocalColumns((prev) => {
+          const newCols = prev.map((c) => ({
+            ...c,
+            tasks: c.tasks.map((t) =>
+              t.id === activeIdStr
+                ? { ...t, position: serverTask.position, columnId: serverTask.columnId }
+                : t,
+            ),
+          }));
+          return newCols;
+        });
+      } catch {
+        // Gagal: rollback + toast (SELALU pesan fallback)
+        setLocalColumns(snapshot);
+        toast.error('Gagal memindahkan task. Posisi dikembalikan.');
+      } finally {
+        setIsMoving(false);
+        isMovingRef.current = false;
+        setActiveId(null);
+      }
+    },
+    [localColumns],
+  );
+
   if (loading) {
     return (
       <main className="min-h-screen px-4 py-6 flex flex-col">
@@ -243,193 +484,222 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
   }
 
   return (
-    <main className="min-h-screen flex flex-col px-4 sm:px-6 py-6 overflow-hidden">
-      <div className="mx-auto w-full max-w-7xl flex flex-col flex-1 gap-4">
-        {/* Breadcrumb Navigasi */}
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Link
-            href={`/workspaces/${boardData.workspaceId}`}
-            className="hover:text-foreground flex items-center gap-1"
-          >
-            <HugeiconsIcon icon={ArrowLeft02Icon} className="size-3.5" />
-            Kembali ke Workspace
-          </Link>
-          <span>/</span>
-          <span className="text-foreground font-medium truncate max-w-xs">
-            {boardData.board.name}
-          </span>
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragStart={(event) => setActiveId(event.active.id as string)}
+      onDragCancel={() => setActiveId(null)}
+      onDragEnd={handleDragEnd}
+      accessibility={{ announcements }}
+    >
+      {/* Indikator halus saat move berlangsung */}
+      {isMoving && (
+        <div className="fixed top-4 right-4 z-50 px-3 py-1.5 text-xs bg-primary/90 text-primary-foreground rounded shadow-lg animate-pulse">
+          Menyimpan posisi...
         </div>
+      )}
 
-        {/* Header Board & Aksi */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-2">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-              <HugeiconsIcon icon={KanbanIcon} className="size-6 text-primary" />
+      <main className="min-h-screen flex flex-col px-4 sm:px-6 py-6 overflow-hidden">
+        <div className="mx-auto w-full max-w-7xl flex flex-col flex-1 gap-4">
+          {/* Breadcrumb Navigasi */}
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Link
+              href={`/workspaces/${boardData.workspaceId}`}
+              className="hover:text-foreground flex items-center gap-1"
+            >
+              <HugeiconsIcon icon={ArrowLeft02Icon} className="size-3.5" />
+              Kembali ke Workspace
+            </Link>
+            <span>/</span>
+            <span className="text-foreground font-medium truncate max-w-xs">
               {boardData.board.name}
-            </h1>
-            {boardData.board.description && (
-              <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl line-clamp-1">
-                {boardData.board.description}
-              </p>
-            )}
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {canManageLabels && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setLabelManagerOpen(true)}
-                className="gap-1.5"
-              >
-                <HugeiconsIcon icon={Tag01Icon} className="size-3.5" />
-                Kelola Label
-              </Button>
-            )}
+          {/* Header Board & Aksi */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-2">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+                <HugeiconsIcon icon={KanbanIcon} className="size-6 text-primary" />
+                {boardData.board.name}
+              </h1>
+              {boardData.board.description && (
+                <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl line-clamp-1">
+                  {boardData.board.description}
+                </p>
+              )}
+            </div>
 
-            {canManageBoard && (
-              <Button
-                size="sm"
-                onClick={() => setAddColumnOpen(true)}
-                className="gap-1.5"
-              >
-                <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
-                Tambah Kolom
-              </Button>
-            )}
-          </div>
-        </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {canManageLabels && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setLabelManagerOpen(true)}
+                  className="gap-1.5"
+                >
+                  <HugeiconsIcon icon={Tag01Icon} className="size-3.5" />
+                  Kelola Label
+                </Button>
+              )}
 
-        {/* Kanban Board Container (Scroll Horizontal, min 360 px) */}
-        <div className="flex-1 overflow-x-auto pb-6 pt-1">
-          {sortedColumns.length === 0 ? (
-            <Card className="p-8 text-center max-w-md mx-auto my-8">
-              <p className="text-sm text-muted-foreground">Papan board ini belum memiliki kolom.</p>
               {canManageBoard && (
                 <Button
                   size="sm"
                   onClick={() => setAddColumnOpen(true)}
-                  className="mt-4 gap-1.5"
+                  className="gap-1.5"
                 >
                   <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
-                  Tambah Kolom Pertama
+                  Tambah Kolom
                 </Button>
               )}
-            </Card>
-          ) : (
-            <div className="flex items-start gap-4 min-w-[360px] pb-2">
-              {sortedColumns.map((col) => (
-                <KanbanColumn
-                  key={col.id}
-                  column={col}
-                  tasks={col.tasks ?? []}
-                  labels={boardData.labels}
-                  canManageBoard={canManageBoard}
-                  onAddTask={handleOpenCreateTask}
-                  onSelectTask={handleOpenEditTask}
-                  onRefresh={handleBoardRefresh}
-                />
-              ))}
+            </div>
+          </div>
 
-              {/* Tombol Cepat Tambah Kolom di ujung board (jika canManageBoard) */}
-              {canManageBoard && (
-                <div className="w-72 sm:w-80 shrink-0">
+          {/* Kanban Board Container (Scroll Horizontal, min 360 px) */}
+          <div className="flex-1 overflow-x-auto pb-6 pt-1">
+            {sortedColumns.length === 0 ? (
+              <Card className="p-8 text-center max-w-md mx-auto my-8">
+                <p className="text-sm text-muted-foreground">Papan board ini belum memiliki kolom.</p>
+                {canManageBoard && (
                   <Button
-                    variant="outline"
+                    size="sm"
                     onClick={() => setAddColumnOpen(true)}
-                    className="w-full h-14 border-dashed text-muted-foreground hover:text-foreground gap-2"
+                    className="mt-4 gap-1.5"
                   >
-                    <HugeiconsIcon icon={Add01Icon} className="size-4" />
-                    Tambah Kolom Baru
+                    <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
+                    Tambah Kolom Pertama
                   </Button>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </Card>
+            ) : (
+              <div className="flex items-start gap-4 min-w-[360px] pb-2">
+                {sortedColumns.map((col) => (
+                  <KanbanColumn
+                    key={col.id}
+                    column={col}
+                    tasks={col.tasks ?? []}
+                    labels={boardData.labels}
+                    canManageBoard={canManageBoard}
+                    onAddTask={handleOpenCreateTask}
+                    onSelectTask={handleOpenEditTask}
+                    onRefresh={handleBoardRefresh}
+                  />
+                ))}
+
+                {/* Tombol Cepat Tambah Kolom di ujung board (jika canManageBoard) */}
+                {canManageBoard && (
+                  <div className="w-72 sm:w-80 shrink-0">
+                    <Button
+                      variant="outline"
+                      onClick={() => setAddColumnOpen(true)}
+                      className="w-full h-14 border-dashed text-muted-foreground hover:text-foreground gap-2"
+                    >
+                      <HugeiconsIcon icon={Add01Icon} className="size-4" />
+                      Tambah Kolom Baru
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Dialog Buat/Ubah Task */}
-      <TaskDialog
-        open={taskDialogOpen}
-        onOpenChange={setTaskDialogOpen}
-        task={selectedTask}
-        defaultColumnId={targetColumnId}
-        columns={sortedColumns}
-        labels={boardData.labels}
-        members={members}
-        myRole={boardData.myRole}
-        currentUserId={currentUserId}
-        onSuccess={handleBoardRefresh}
-      />
+        {/* Dialog Buat/Ubah Task */}
+        <TaskDialog
+          open={taskDialogOpen}
+          onOpenChange={setTaskDialogOpen}
+          task={selectedTask}
+          defaultColumnId={targetColumnId}
+          columns={sortedColumns}
+          labels={boardData.labels}
+          members={members}
+          myRole={boardData.myRole}
+          currentUserId={currentUserId}
+          onSuccess={handleBoardRefresh}
+        />
 
-      {/* Dialog Tambah Kolom */}
-      <Dialog open={addColumnOpen} onOpenChange={setAddColumnOpen}>
-        <DialogContent className="sm:max-w-md">
-          <form onSubmit={handleAddColumn}>
-            <DialogHeader>
-              <DialogTitle>Tambah Kolom Baru</DialogTitle>
-              <DialogDescription>
-                Kolom baru akan ditempatkan di posisi paling kanan board.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Label htmlFor="add-column-name">
-                  Nama Kolom <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="add-column-name"
-                  placeholder="Contoh: Review, QA, Selesai"
-                  value={newColName}
-                  onChange={(e) => setNewColName(e.target.value)}
-                  maxLength={40}
-                  disabled={creatingColumn}
-                  required
-                  autoFocus
-                />
-                <p className="text-xs text-muted-foreground">1-40 karakter.</p>
+        {/* Dialog Tambah Kolom */}
+        <Dialog open={addColumnOpen} onOpenChange={setAddColumnOpen}>
+          <DialogContent className="sm:max-w-md">
+            <form onSubmit={handleAddColumn}>
+              <DialogHeader>
+                <DialogTitle>Tambah Kolom Baru</DialogTitle>
+                <DialogDescription>
+                  Kolom baru akan ditempatkan di posisi paling kanan board.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="add-column-name">
+                    Nama Kolom <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="add-column-name"
+                    placeholder="Contoh: Review, QA, Selesai"
+                    value={newColName}
+                    onChange={(e) => setNewColName(e.target.value)}
+                    maxLength={40}
+                    disabled={creatingColumn}
+                    required
+                    autoFocus
+                  />
+                  <p className="text-xs text-muted-foreground">1-40 karakter.</p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="add-column-done"
+                    checked={newColIsDone}
+                    onChange={(e) => setNewColIsDone(e.target.checked)}
+                    disabled={creatingColumn}
+                    className="rounded border-input text-primary focus:ring-ring size-4"
+                  />
+                  <Label htmlFor="add-column-done" className="cursor-pointer text-xs">
+                    Tandai sebagai kolom selesai (is_done)
+                  </Label>
+                </div>
               </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="add-column-done"
-                  checked={newColIsDone}
-                  onChange={(e) => setNewColIsDone(e.target.checked)}
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setAddColumnOpen(false)}
                   disabled={creatingColumn}
-                  className="rounded border-input text-primary focus:ring-ring size-4"
-                />
-                <Label htmlFor="add-column-done" className="cursor-pointer text-xs">
-                  Tandai sebagai kolom selesai (is_done)
-                </Label>
-              </div>
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={creatingColumn}>
+                  {creatingColumn ? 'Menambahkan...' : 'Tambah Kolom'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Dialog Kelola Label Workspace */}
+        <LabelManager
+          open={labelManagerOpen}
+          onOpenChange={setLabelManagerOpen}
+          workspaceId={boardData.workspaceId}
+          labels={boardData.labels}
+          onLabelsChanged={handleBoardRefresh}
+        />
+
+        {/* DragOverlay untuk dnd-kit - render di luar main agar di atas semua */}
+        <DragOverlay>
+          {activeTask ? (
+            <div className="w-72 sm:w-80 opacity-90 pointer-events-none">
+              <TaskCard
+                task={activeTask}
+                labels={boardData.labels}
+                onClick={() => {}}
+              />
             </div>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setAddColumnOpen(false)}
-                disabled={creatingColumn}
-              >
-                Batal
-              </Button>
-              <Button type="submit" disabled={creatingColumn}>
-                {creatingColumn ? 'Menambahkan...' : 'Tambah Kolom'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Dialog Kelola Label Workspace */}
-      <LabelManager
-        open={labelManagerOpen}
-        onOpenChange={setLabelManagerOpen}
-        workspaceId={boardData.workspaceId}
-        labels={boardData.labels}
-        onLabelsChanged={handleBoardRefresh}
-      />
-    </main>
+          ) : null}
+        </DragOverlay>
+      </main>
+    </DndContext>
   );
 }
