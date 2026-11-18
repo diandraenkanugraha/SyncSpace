@@ -18,6 +18,15 @@ export class InMemoryProfileRepository implements ProfileRepository {
     return this.profiles.get(userId) ?? null;
   }
 
+  async listDisplayNames(userIds: string[]): Promise<Map<string, string>> {
+    const names = new Map<string, string>();
+    for (const id of userIds) {
+      const profile = this.profiles.get(id);
+      if (profile) names.set(id, profile.displayName);
+    }
+    return names;
+  }
+
   async update(userId: string, data: ProfileUpdateData): Promise<ProfileData | null> {
     if (this.failUpdate) return null;
     const existing = this.profiles.get(userId);

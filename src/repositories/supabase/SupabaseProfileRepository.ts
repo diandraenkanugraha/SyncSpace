@@ -7,6 +7,7 @@
 
 import { SupabaseBaseRepository } from '@/repositories/supabase/SupabaseBaseRepository';
 import type { ProfileRepository, ProfileData, ProfileUpdateData } from '@/repositories/interfaces/ProfileRepository';
+import { RepositoryError } from '@/repositories/RepositoryError';
 import { parseThemePreference, ThemePreference, type ThemePreferenceValue } from '@/domain/enums/ThemePreference';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -55,7 +56,28 @@ export class SupabaseProfileRepository
     return rowToData(data as ProfileRow);
   }
 
-  async update(userId: string, data: ProfileUpdateData): Promise<ProfileData | null> {
+  async listDisplayNames(userIds: string[]): Promise<Map<string, string>> {
+    const unique = Array.from(new Set(userIds));
+    if (unique.length === 0) return new Map();
+
+    const { data, error } = await this.supabase
+      .from('profiles')
+      .select('id, display_name')
+      .in('id', unique);
+
+    if (error) {
+      console.error('[repo/profiles] gagal listDisplayNames:', error.code);
+      throw new RepositoryError('Gagal mengambil nama pengguna.', error.code);
+    }
+
+    const names = new Map<string, string>();
+    for (const row of (data ?? []) as Array<{ id: string; display_name: string }>) {
+      names.set(row.id, row.display_name);
+    }
+    return names;
+  }
+
+    async update(userId: string, data: ProfileUpdateData): Promise<ProfileData | null> {
     // Map data domain ke kolom database; undefined = tidak diubah.
     const patch: Partial<ProfileRow> = {};
     if (data.displayName !== undefined) patch.display_name = data.displayName;

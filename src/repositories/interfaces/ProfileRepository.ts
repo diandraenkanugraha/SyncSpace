@@ -26,6 +26,12 @@ export interface ProfileRepository {
   /** Cari profil berdasarkan user id; null jika tidak ada. */
   findByUserId(userId: string): Promise<ProfileData | null>;
 
+  /**
+   * Nama tampilan untuk banyak pengguna sekaligus (satu kueri datar).
+   * Id yang tidak ditemukan tidak ada di Map.
+   */
+  listDisplayNames(userIds: string[]): Promise<Map<string, string>>;
+
   /** Ubah profil milik user sendiri. */
   update(userId: string, data: ProfileUpdateData): Promise<ProfileData | null>;
 }
