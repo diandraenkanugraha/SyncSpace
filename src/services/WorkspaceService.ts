@@ -14,7 +14,10 @@ import type { TaskRepository } from '@/repositories/interfaces/TaskRepository';
 import type { WorkspaceMember } from '@/domain/entities/WorkspaceMember';
 import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { MemberRole } from '@/domain/enums/MemberRole';
+import { ActivityAction } from '@/domain/enums/ActivityAction';
 import { RepositoryError } from '@/repositories/RepositoryError';
+import { ActivityService } from '@/services/ActivityService';
+import { NotificationService } from '@/services/NotificationService';
 import { ok, fail, type Result } from '@/lib/result';
 
 export type { WorkspaceWithRole };
@@ -28,15 +31,21 @@ export class WorkspaceService {
   private readonly workspaceRepository: WorkspaceRepository;
   private readonly userDirectory: UserDirectory;
   private readonly taskRepository: TaskRepository;
+  private readonly activityService: ActivityService;
+  private readonly notificationService: NotificationService;
 
   constructor(
     workspaceRepository: WorkspaceRepository,
     userDirectory: UserDirectory,
     taskRepository: TaskRepository,
+    activityService: ActivityService,
+    notificationService: NotificationService,
   ) {
     this.workspaceRepository = workspaceRepository;
     this.userDirectory = userDirectory;
     this.taskRepository = taskRepository;
+    this.activityService = activityService;
+    this.notificationService = notificationService;
   }
 
   private handleCatch(error: unknown): Result<never> {
@@ -218,6 +227,18 @@ export class WorkspaceService {
 
       // Tambah anggota
       const member = await this.workspaceRepository.addMember(workspaceId, targetUser.id, role);
+
+      // Baru setelah baris anggota sukses: catat log dan beri notifikasi ke anggota baru.
+      await this.activityService.record(
+        userId,
+        workspaceId,
+        ActivityAction.MemberAdded,
+        'member',
+        targetUser.id,
+        { role },
+      );
+      await this.notificationService.notifyMemberAdded(userId, workspaceId, targetUser.id);
+
       return ok(member);
     } catch (error) {
       return this.handleCatch(error);
@@ -255,9 +276,20 @@ export class WorkspaceService {
       }
 
       // Ubah role via method entitas
+      const previousRole = target.role;
       target.changeRole(newRole);
 
       const updated = await this.workspaceRepository.updateMemberRole(workspaceId, target);
+
+      await this.activityService.record(
+        userId,
+        workspaceId,
+        ActivityAction.RoleChanged,
+        'member',
+        targetUserId,
+        { from: previousRole, to: newRole },
+      );
+
       return ok(updated);
     } catch (error) {
       return this.handleCatch(error);
@@ -287,6 +319,17 @@ export class WorkspaceService {
         // Kosongkan assignee task milik anggota SEBELUM baris anggota dihapus,
         // agar pengguna itu masih punya hak update atas task-nya (RLS).
         await this.taskRepository.clearAssigneeInWorkspace(workspaceId, targetUserId);
+
+        // Catat log SEBELUM menghapus: al_insert mensyaratkan pelaku masih anggota.
+        await this.activityService.record(
+          userId,
+          workspaceId,
+          ActivityAction.MemberRemoved,
+          'member',
+          targetUserId,
+          null,
+        );
+
         const removed = await this.workspaceRepository.removeMember(workspaceId, targetUserId);
         if (!removed) {
           return fail('FORBIDDEN', 'Gagal keluar dari workspace. Anda tidak memiliki izin.');
@@ -313,6 +356,15 @@ export class WorkspaceService {
       if (!removed) {
         return fail('FORBIDDEN', 'Gagal menghapus anggota. Anda tidak memiliki izin.');
       }
+
+      await this.activityService.record(
+        userId,
+        workspaceId,
+        ActivityAction.MemberRemoved,
+        'member',
+        targetUserId,
+        null,
+      );
       return ok(null);
     } catch (error) {
       return this.handleCatch(error);

@@ -14,9 +14,12 @@ import type { BoardColumn } from '@/domain/entities/BoardColumn';
 import type { Board } from '@/domain/entities/Board';
 import type { Label } from '@/domain/entities/Label';
 import { Priority } from '@/domain/enums/Priority';
+import { ActivityAction } from '@/domain/enums/ActivityAction';
 import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { DomainValidationError } from '@/domain/DomainValidationError';
 import { RepositoryError } from '@/repositories/RepositoryError';
+import { ActivityService } from '@/services/ActivityService';
+import { NotificationService } from '@/services/NotificationService';
 import { positionAtEnd, computePlacement, renumberPositions } from '@/lib/utils/position';
 import { ok, fail, type Result } from '@/lib/result';
 
@@ -25,6 +28,7 @@ export interface TaskDetail {
   task: TaskCard;
   labelIds: string[];
   assignee: { id: string; displayName: string } | null;
+  boardId: string;
 }
 
 export interface CreateTaskParams {
@@ -62,6 +66,8 @@ export class TaskService {
     private readonly columnRepository: BoardColumnRepository,
     private readonly taskRepository: TaskRepository,
     private readonly labelRepository: LabelRepository,
+    private readonly activityService: ActivityService,
+    private readonly notificationService: NotificationService,
   ) {}
 
   private handleCatch(error: unknown): Result<never> {
@@ -101,7 +107,7 @@ export class TaskService {
   }
 
   /** Bentuk detail: entitas + label terpasang + nama assignee (query datar via anggota). */
-  private async toDetail(task: TaskCard, workspaceId: string): Promise<TaskDetail> {
+  private async toDetail(task: TaskCard, workspaceId: string, boardId: string): Promise<TaskDetail> {
     const labelIds = await this.taskRepository.listLabelIds(task.id);
     let assignee: TaskDetail['assignee'] = null;
     if (task.assigneeId) {
@@ -110,7 +116,7 @@ export class TaskService {
         ? { id: assigneeMember.userId, displayName: assigneeMember.displayName }
         : null;
     }
-    return { task, labelIds, assignee };
+    return { task, labelIds, assignee, boardId };
   }
 
   /** Buat task (semua peran); posisi di akhir kolom. */
@@ -148,7 +154,25 @@ export class TaskService {
         position: positionAtEnd(existing.map((t) => t.task.position)),
       });
 
-      return ok(await this.toDetail(task, board.workspaceId));
+      await this.activityService.record(
+        userId,
+        board.workspaceId,
+        ActivityAction.Created,
+        'task',
+        task.id,
+        { title: task.title },
+      );
+      if (task.assigneeId) {
+        await this.notificationService.notifyTaskAssigned(
+          userId,
+          board.workspaceId,
+          task.id,
+          task.title,
+          task.assigneeId,
+        );
+      }
+
+      return ok(await this.toDetail(task, board.workspaceId, board.id));
     } catch (error) {
       return this.handleCatch(error);
     }
@@ -163,7 +187,7 @@ export class TaskService {
       const member = await this.workspaceRepository.findMember(resolved.board.workspaceId, userId);
       if (!member) return fail('NOT_FOUND', 'Anda bukan anggota workspace ini.');
 
-      return ok(await this.toDetail(resolved.task, resolved.board.workspaceId));
+      return ok(await this.toDetail(resolved.task, resolved.board.workspaceId, resolved.board.id));
     } catch (error) {
       return this.handleCatch(error);
     }
@@ -172,6 +196,7 @@ export class TaskService {
   /**
    * Update task (semua peran); field yang tidak dikirim tidak diubah.
    * columnId dikirim -> pindah kolom ke posisi akhir kolom tujuan (US-D4 M4 untuk posisi presisi).
+   * Activity `updated` hanya bila ada field berubah; `moved` hanya bila kolom berubah.
    */
   async update(userId: string, taskId: string, data: UpdateTaskParams): Promise<Result<TaskDetail>> {
     try {
@@ -187,6 +212,15 @@ export class TaskService {
       }
 
       const { task, board } = resolved;
+      const before = {
+        title: task.title,
+        description: task.description,
+        priority: task.priority,
+        dueDate: task.dueDate,
+        assigneeId: task.assigneeId,
+        columnId: task.columnId,
+      };
+      let targetColumnName: string | null = null;
 
       if (data.title !== undefined) task.changeTitle(data.title);
       if (data.description !== undefined) {
@@ -202,12 +236,63 @@ export class TaskService {
       if (data.columnId !== undefined && data.columnId !== task.columnId) {
         const target = await this.columnRepository.findById(data.columnId);
         if (!target) return fail('NOT_FOUND', 'Kolom tujuan tidak ditemukan.');
+        targetColumnName = target.name;
         const targetTasks = await this.taskRepository.listByColumnIds([data.columnId]);
         task.moveToColumn(data.columnId, positionAtEnd(targetTasks.map((t) => t.task.position)));
       }
 
       const updated = await this.taskRepository.update(task);
-      return ok(await this.toDetail(updated, board.workspaceId));
+
+      const columnChanged = updated.columnId !== before.columnId;
+      const assigneeChanged = updated.assigneeId !== before.assigneeId;
+      const fieldsChanged =
+        updated.title !== before.title ||
+        updated.description !== before.description ||
+        updated.priority !== before.priority ||
+        updated.dueDate !== before.dueDate ||
+        assigneeChanged;
+
+      if (fieldsChanged) {
+        await this.activityService.record(
+          userId,
+          board.workspaceId,
+          ActivityAction.Updated,
+          'task',
+          taskId,
+          { title: updated.title },
+        );
+      }
+      if (assigneeChanged && updated.assigneeId) {
+        await this.notificationService.notifyTaskAssigned(
+          userId,
+          board.workspaceId,
+          taskId,
+          updated.title,
+          updated.assigneeId,
+        );
+      }
+      if (columnChanged) {
+        await this.activityService.record(
+          userId,
+          board.workspaceId,
+          ActivityAction.Moved,
+          'task',
+          taskId,
+          { from: resolved.column.name, to: targetColumnName ?? '' },
+        );
+        if (updated.assigneeId) {
+          await this.notificationService.notifyTaskMoved(
+            userId,
+            board.workspaceId,
+            taskId,
+            updated.title,
+            updated.assigneeId,
+            targetColumnName ?? '',
+          );
+        }
+      }
+
+      return ok(await this.toDetail(updated, board.workspaceId, board.id));
     } catch (error) {
       return this.handleCatch(error);
     }
@@ -233,6 +318,8 @@ export class TaskService {
       }
 
       const { task, board } = resolved;
+      const originColumnId = task.columnId;
+      const originColumnName = resolved.column.name;
 
       // Validasi index: integer >= 0
       if (!Number.isInteger(data.index) || data.index < 0) {
@@ -252,7 +339,7 @@ export class TaskService {
       const currentColumnTasks = await this.taskRepository.listByColumnIds([task.columnId]);
       const currentIndex = currentColumnTasks.findIndex((t) => t.task.id === task.id);
       if (data.columnId === task.columnId && data.index === currentIndex) {
-        return ok(await this.toDetail(task, board.workspaceId));
+        return ok(await this.toDetail(task, board.workspaceId, board.id));
       }
 
       // Ambil task kolom tujuan URUT POSISI, KECUALI task yg dipindah
@@ -289,7 +376,30 @@ export class TaskService {
       // Baca ulang task untuk respons (jangan insert/embed)
       const fresh = await this.taskRepository.findById(taskId);
       if (!fresh) return fail('NOT_FOUND', 'Task tidak ditemukan setelah dipindahkan.');
-      return ok(await this.toDetail(fresh, board.workspaceId));
+
+      // Activity/notifikasi hanya bila kolom benar-benar berubah (urutan dalam kolom tidak dicatat).
+      if (fresh.columnId !== originColumnId) {
+        await this.activityService.record(
+          userId,
+          board.workspaceId,
+          ActivityAction.Moved,
+          'task',
+          taskId,
+          { from: originColumnName, to: targetColumn.name },
+        );
+        if (fresh.assigneeId) {
+          await this.notificationService.notifyTaskMoved(
+            userId,
+            board.workspaceId,
+            taskId,
+            fresh.title,
+            fresh.assigneeId,
+            targetColumn.name,
+          );
+        }
+      }
+
+      return ok(await this.toDetail(fresh, board.workspaceId, board.id));
     } catch (error) {
       return this.handleCatch(error);
     }
@@ -313,6 +423,16 @@ export class TaskService {
       if (!deleted) {
         return fail('FORBIDDEN', 'Gagal menghapus task. Anda tidak memiliki izin.');
       }
+
+      // Entitas sudah hilang: simpan judul di metadata agar log tetap informatif.
+      await this.activityService.record(
+        userId,
+        resolved.board.workspaceId,
+        ActivityAction.Deleted,
+        'task',
+        taskId,
+        { title: resolved.task.title },
+      );
       return ok(null);
     } catch (error) {
       return this.handleCatch(error);
@@ -355,7 +475,18 @@ export class TaskService {
       await this.taskRepository.addTaskLabels(taskId, toAdd);
       await this.taskRepository.removeTaskLabels(taskId, toRemove);
 
-      return ok(await this.toDetail(resolved.task, resolved.board.workspaceId));
+      if (toAdd.length > 0 || toRemove.length > 0) {
+        await this.activityService.record(
+          userId,
+          resolved.board.workspaceId,
+          ActivityAction.Updated,
+          'task',
+          taskId,
+          { title: resolved.task.title },
+        );
+      }
+
+      return ok(await this.toDetail(resolved.task, resolved.board.workspaceId, resolved.board.id));
     } catch (error) {
       return this.handleCatch(error);
     }
