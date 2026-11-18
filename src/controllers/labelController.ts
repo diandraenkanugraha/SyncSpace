@@ -8,11 +8,16 @@ import { NextResponse } from 'next/server';
 import { createLabelSchema, updateLabelSchema } from '@/lib/validations/label';
 import { uuidParamSchema } from '@/lib/validations/workspace';
 import { TaskService } from '@/services/TaskService';
+import { ActivityService } from '@/services/ActivityService';
+import { NotificationService } from '@/services/NotificationService';
 import { SupabaseWorkspaceRepository } from '@/repositories/supabase/SupabaseWorkspaceRepository';
 import { SupabaseBoardRepository } from '@/repositories/supabase/SupabaseBoardRepository';
 import { SupabaseBoardColumnRepository } from '@/repositories/supabase/SupabaseBoardColumnRepository';
 import { SupabaseTaskRepository } from '@/repositories/supabase/SupabaseTaskRepository';
 import { SupabaseLabelRepository } from '@/repositories/supabase/SupabaseLabelRepository';
+import { SupabaseProfileRepository } from '@/repositories/supabase/SupabaseProfileRepository';
+import { SupabaseActivityLogRepository } from '@/repositories/supabase/SupabaseActivityLogRepository';
+import { SupabaseNotificationRepository } from '@/repositories/supabase/SupabaseNotificationRepository';
 import type { Label } from '@/domain/entities/Label';
 import { createClient } from '@/lib/supabase/server';
 import { getSession } from '@/lib/supabase/session';
@@ -43,14 +48,18 @@ export function labelToResponse(label: Label): LabelResponseData {
 async function buildTaskService(): Promise<Result<TaskService>> {
   try {
     const supabase = await createClient();
+    const workspaceRepository = new SupabaseWorkspaceRepository(supabase);
+    const profileRepository = new SupabaseProfileRepository(supabase);
     return {
       ok: true,
       data: new TaskService(
-        new SupabaseWorkspaceRepository(supabase),
+        workspaceRepository,
         new SupabaseBoardRepository(supabase),
         new SupabaseBoardColumnRepository(supabase),
         new SupabaseTaskRepository(supabase),
         new SupabaseLabelRepository(supabase),
+        new ActivityService(new SupabaseActivityLogRepository(supabase), workspaceRepository, profileRepository),
+        new NotificationService(new SupabaseNotificationRepository(supabase), profileRepository, workspaceRepository),
       ),
     };
   } catch {

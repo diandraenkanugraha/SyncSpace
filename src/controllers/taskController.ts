@@ -8,11 +8,16 @@ import { NextResponse } from 'next/server';
 import { createTaskSchema, updateTaskSchema, setTaskLabelsSchema, moveTaskSchema } from '@/lib/validations/task';
 import { uuidParamSchema } from '@/lib/validations/workspace';
 import { TaskService, type TaskDetail } from '@/services/TaskService';
+import { ActivityService } from '@/services/ActivityService';
+import { NotificationService } from '@/services/NotificationService';
 import { SupabaseWorkspaceRepository } from '@/repositories/supabase/SupabaseWorkspaceRepository';
 import { SupabaseBoardRepository } from '@/repositories/supabase/SupabaseBoardRepository';
 import { SupabaseBoardColumnRepository } from '@/repositories/supabase/SupabaseBoardColumnRepository';
 import { SupabaseTaskRepository } from '@/repositories/supabase/SupabaseTaskRepository';
 import { SupabaseLabelRepository } from '@/repositories/supabase/SupabaseLabelRepository';
+import { SupabaseProfileRepository } from '@/repositories/supabase/SupabaseProfileRepository';
+import { SupabaseActivityLogRepository } from '@/repositories/supabase/SupabaseActivityLogRepository';
+import { SupabaseNotificationRepository } from '@/repositories/supabase/SupabaseNotificationRepository';
 import { createClient } from '@/lib/supabase/server';
 import { getSession } from '@/lib/supabase/session';
 import { fail, ok, type Result } from '@/lib/result';
@@ -23,14 +28,18 @@ import { taskToResponse } from '@/controllers/boardController';
 async function buildTaskService(): Promise<Result<TaskService>> {
   try {
     const supabase = await createClient();
+    const workspaceRepository = new SupabaseWorkspaceRepository(supabase);
+    const profileRepository = new SupabaseProfileRepository(supabase);
     return {
       ok: true,
       data: new TaskService(
-        new SupabaseWorkspaceRepository(supabase),
+        workspaceRepository,
         new SupabaseBoardRepository(supabase),
         new SupabaseBoardColumnRepository(supabase),
         new SupabaseTaskRepository(supabase),
         new SupabaseLabelRepository(supabase),
+        new ActivityService(new SupabaseActivityLogRepository(supabase), workspaceRepository, profileRepository),
+        new NotificationService(new SupabaseNotificationRepository(supabase), profileRepository, workspaceRepository),
       ),
     };
   } catch {
@@ -49,7 +58,7 @@ async function validateUuidParam(params: Promise<Record<string, string>>, key: s
 
 /** Detail task menjadi payload JSON respons. */
 function taskDetailToResponse(detail: TaskDetail) {
-  return taskToResponse(detail.task, detail.labelIds, detail.assignee);
+  return { ...taskToResponse(detail.task, detail.labelIds, detail.assignee), boardId: detail.boardId };
 }
 
 /** POST /api/tasks — butuh sesi. */

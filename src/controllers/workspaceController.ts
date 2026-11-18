@@ -13,9 +13,14 @@ import {
   uuidParamSchema,
 } from '@/lib/validations/workspace';
 import { WorkspaceService } from '@/services/WorkspaceService';
+import { ActivityService } from '@/services/ActivityService';
+import { NotificationService } from '@/services/NotificationService';
 import { SupabaseWorkspaceRepository } from '@/repositories/supabase/SupabaseWorkspaceRepository';
 import { SupabaseUserDirectory } from '@/repositories/supabase/SupabaseUserDirectory';
 import { SupabaseTaskRepository } from '@/repositories/supabase/SupabaseTaskRepository';
+import { SupabaseProfileRepository } from '@/repositories/supabase/SupabaseProfileRepository';
+import { SupabaseActivityLogRepository } from '@/repositories/supabase/SupabaseActivityLogRepository';
+import { SupabaseNotificationRepository } from '@/repositories/supabase/SupabaseNotificationRepository';
 import type { Workspace } from '@/domain/entities/Workspace';
 import type { WorkspaceMember } from '@/domain/entities/WorkspaceMember';
 import type { MemberRole } from '@/domain/enums/MemberRole';
@@ -74,12 +79,16 @@ export function memberToResponse(member: WorkspaceMember): MemberResponseData {
 async function buildWorkspaceService(): Promise<Result<WorkspaceService>> {
   try {
     const supabase = await createClient();
+    const workspaceRepository = new SupabaseWorkspaceRepository(supabase);
+    const profileRepository = new SupabaseProfileRepository(supabase);
     return {
       ok: true,
       data: new WorkspaceService(
-        new SupabaseWorkspaceRepository(supabase),
+        workspaceRepository,
         new SupabaseUserDirectory(),
         new SupabaseTaskRepository(supabase),
+        new ActivityService(new SupabaseActivityLogRepository(supabase), workspaceRepository, profileRepository),
+        new NotificationService(new SupabaseNotificationRepository(supabase), profileRepository, workspaceRepository),
       ),
     };
   } catch {
