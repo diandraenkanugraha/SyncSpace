@@ -34,6 +34,7 @@ export class OwnerPolicy extends PermissionPolicy {
 
   canComment(): boolean { return true; }
   canDeleteComment(): boolean { return true; }
+  canEditComment(isAuthor: boolean): boolean { return isAuthor; }
 
   canWriteDocument(): boolean { return true; }
   canDeleteDocument(): boolean { return true; }

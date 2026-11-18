@@ -42,6 +42,8 @@ export abstract class PermissionPolicy {
   abstract canComment(): boolean;
   /** Hapus komentar; isOwnContent = komentar milik sendiri. */
   abstract canDeleteComment(isOwnContent: boolean): boolean;
+  /** Ubah komentar: hanya penulisnya (semua peran). */
+  abstract canEditComment(isAuthor: boolean): boolean;
 
   // --- Dokumen ---
   abstract canWriteDocument(): boolean;

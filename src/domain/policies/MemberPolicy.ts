@@ -26,6 +26,7 @@ export class MemberPolicy extends PermissionPolicy {
 
   canComment(): boolean { return true; }
   canDeleteComment(isOwnContent: boolean): boolean { return isOwnContent; }
+  canEditComment(isAuthor: boolean): boolean { return isAuthor; }
 
   canWriteDocument(): boolean { return true; }
   canDeleteDocument(isOwnContent: boolean): boolean { return isOwnContent; }

@@ -77,3 +77,24 @@ export function formatDeadline(iso: string, now: Date): string {
   }
   return `${datePart}, ${time}`;
 }
+
+/** Batas "Segera" pada indikator deadline (PRD US-F1: 48 jam). */
+export const SOON_THRESHOLD_HOURS = 48;
+
+/**
+ * Status indikator deadline (PRD US-F1):
+ * overdue = deadline lewat dan belum selesai; soon = dalam 48 jam ke depan
+ * dan belum selesai; selesai atau tanpa deadline = none.
+ */
+export function getDeadlineStatus(
+  dueDate: string | null,
+  now: Date,
+  isDone: boolean,
+): 'overdue' | 'soon' | 'none' {
+  if (dueDate === null || isDone) return 'none';
+
+  const diffMs = Date.parse(dueDate) - now.getTime();
+  if (diffMs < 0) return 'overdue';
+  if (diffMs <= SOON_THRESHOLD_HOURS * 60 * 60 * 1000) return 'soon';
+  return 'none';
+}
