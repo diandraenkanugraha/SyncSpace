@@ -5,7 +5,13 @@
 
 import { describe, it, expect } from 'vitest';
 import { positionAtEnd } from '@/lib/utils/position';
-import { toWibIso, splitWib, formatDeadline } from '@/lib/utils/deadline';
+import {
+  toWibIso,
+  splitWib,
+  formatDeadline,
+  getDeadlineStatus,
+  SOON_THRESHOLD_HOURS,
+} from '@/lib/utils/deadline';
 
 describe('positionAtEnd', () => {
   it('daftar kosong -> 1000', () => {
@@ -81,5 +87,34 @@ describe('formatDeadline', () => {
     // UTC masih 12 Nov, tapi WIB sudah 13 Nov: harus "Hari ini".
     const nowAfterMidnight = new Date('2026-11-12T18:00:00Z'); // 13 Nov 01.00 WIB
     expect(formatDeadline(deadline, nowAfterMidnight)).toBe('Hari ini, 01.00');
+  });
+});
+
+describe('getDeadlineStatus', () => {
+  const now = new Date('2026-11-13T04:00:00Z'); // 13 Nov 2026, 11.00 WIB
+
+  it('tanpa deadline -> none', () => {
+    expect(getDeadlineStatus(null, now, false)).toBe('none');
+  });
+
+  it('deadline lewat dan belum selesai -> overdue', () => {
+    expect(getDeadlineStatus('2026-11-13T03:59:59Z', now, false)).toBe('overdue');
+  });
+
+  it('tepat sekarang -> soon (belum lewat)', () => {
+    expect(getDeadlineStatus(now.toISOString(), now, false)).toBe('soon');
+  });
+
+  it('tepat 48 jam ke depan -> soon; lebih 1 detik -> none', () => {
+    const exactly = new Date(now.getTime() + SOON_THRESHOLD_HOURS * 60 * 60 * 1000);
+    const beyond = new Date(exactly.getTime() + 1000);
+    expect(getDeadlineStatus(exactly.toISOString(), now, false)).toBe('soon');
+    expect(getDeadlineStatus(beyond.toISOString(), now, false)).toBe('none');
+  });
+
+  it('task selesai tidak pernah ditandai (null/overdue/soon)', () => {
+    expect(getDeadlineStatus(null, now, true)).toBe('none');
+    expect(getDeadlineStatus('2026-11-10T00:00:00Z', now, true)).toBe('none');
+    expect(getDeadlineStatus('2026-11-14T00:00:00Z', now, true)).toBe('none');
   });
 });

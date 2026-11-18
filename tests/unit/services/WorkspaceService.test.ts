@@ -8,27 +8,46 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { WorkspaceService } from '@/services/WorkspaceService';
+import { ActivityService } from '@/services/ActivityService';
+import { NotificationService } from '@/services/NotificationService';
 import { InMemoryWorkspaceRepository } from '../../fakes/InMemoryWorkspaceRepository';
 import { InMemoryUserDirectory } from '../../fakes/InMemoryUserDirectory';
 import { InMemoryTaskRepository } from '../../fakes/InMemoryTaskRepository';
+import { InMemoryProfileRepository } from '../../fakes/InMemoryProfileRepository';
+import { InMemoryActivityLogRepository } from '../../fakes/InMemoryActivityLogRepository';
+import { InMemoryNotificationRepository } from '../../fakes/InMemoryNotificationRepository';
 import { MemberRole } from '@/domain/enums/MemberRole';
 import { WorkspaceType } from '@/domain/enums/WorkspaceType';
 import { Workspace } from '@/domain/entities/Workspace';
 import { WorkspaceMember } from '@/domain/entities/WorkspaceMember';
 import { TaskCard } from '@/domain/entities/TaskCard';
 import { Priority } from '@/domain/enums/Priority';
+import { ActivityAction } from '@/domain/enums/ActivityAction';
+import { NotificationType } from '@/domain/enums/NotificationType';
 import { RepositoryError } from '@/repositories/RepositoryError';
 
 let repo: InMemoryWorkspaceRepository;
 let taskRepo: InMemoryTaskRepository;
 let userDir: InMemoryUserDirectory;
+let profileRepo: InMemoryProfileRepository;
+let activityRepo: InMemoryActivityLogRepository;
+let notificationRepo: InMemoryNotificationRepository;
 let service: WorkspaceService;
 
 beforeEach(() => {
   repo = new InMemoryWorkspaceRepository();
   taskRepo = new InMemoryTaskRepository();
   userDir = new InMemoryUserDirectory();
-  service = new WorkspaceService(repo, userDir, taskRepo);
+  profileRepo = new InMemoryProfileRepository();
+  activityRepo = new InMemoryActivityLogRepository();
+  notificationRepo = new InMemoryNotificationRepository();
+  service = new WorkspaceService(
+    repo,
+    userDir,
+    taskRepo,
+    new ActivityService(activityRepo, repo, profileRepo),
+    new NotificationService(notificationRepo, profileRepo, repo),
+  );
 });
 
 function makeGroupWorkspace(ownerId: string, id = 'ws-group'): Workspace {
@@ -567,5 +586,93 @@ describe('WorkspaceService', () => {
       expect(result.ok).toBe(true);
       expect(taskRepo.callLog).toEqual(['clearAssigneeInWorkspace']);
     });
+  });
+});
+
+describe('WorkspaceService activity & notifikasi (M5)', () => {
+  const targetEmail = 'target@example.com';
+
+  beforeEach(() => {
+    userDir.seed({ id: 'user-target', displayName: 'Target', email: targetEmail });
+  });
+
+  it('addMember: activity member_added + notifikasi member_added ke anggota baru', async () => {
+    const ws = repo.seed(makeGroupWorkspace('user-1'));
+    repo.seedMember(ws.id, makeMember('user-1', MemberRole.Owner, 'Owner', 'o@test.com'));
+
+    const result = await service.addMember('user-1', ws.id, targetEmail, MemberRole.Member);
+    expect(result.ok).toBe(true);
+
+    expect(activityRepo.added[0]).toMatchObject({
+      action: ActivityAction.MemberAdded,
+      entityType: 'member',
+      entityId: 'user-target',
+    });
+    expect(notificationRepo.forRecipient('user-target')).toHaveLength(1);
+    expect(notificationRepo.forRecipient('user-target')[0].type).toBe(NotificationType.MemberAdded);
+  });
+
+  it('changeRole: activity role_changed menyimpan peran lama dan baru', async () => {
+    const ws = repo.seed(makeGroupWorkspace('user-1'));
+    repo.seedMember(ws.id, makeMember('user-1', MemberRole.Owner, 'Owner', 'o@test.com'));
+    repo.seedMember(ws.id, makeMember('user-2', MemberRole.Member, 'Member', 'm@test.com'));
+
+    const result = await service.changeRole('user-1', ws.id, 'user-2', MemberRole.Admin);
+    expect(result.ok).toBe(true);
+    expect(activityRepo.added[0]).toMatchObject({
+      action: ActivityAction.RoleChanged,
+      metadata: { from: 'member', to: 'admin' },
+    });
+  });
+
+  it('removeMember orang lain: activity member_removed dicatat setelah hapus berhasil', async () => {
+    const ws = repo.seed(makeGroupWorkspace('user-1'));
+    repo.seedMember(ws.id, makeMember('user-1', MemberRole.Owner, 'Owner', 'o@test.com'));
+    repo.seedMember(ws.id, makeMember('user-2', MemberRole.Member, 'Member', 'm@test.com'));
+
+    const result = await service.removeMember('user-1', ws.id, 'user-2');
+    expect(result.ok).toBe(true);
+    expect(repo.members.get(ws.id)?.has('user-2')).toBe(false);
+    expect(activityRepo.added[0]).toMatchObject({
+      action: ActivityAction.MemberRemoved,
+      entityId: 'user-2',
+    });
+  });
+
+  it('keluar sendiri: urutan clearAssignee -> activity -> removeMember', async () => {
+    const ws = repo.seed(makeGroupWorkspace('user-1'));
+    repo.seedMember(ws.id, makeMember('user-1', MemberRole.Owner, 'Owner', 'o@test.com'));
+    repo.seedMember(ws.id, makeMember('user-2', MemberRole.Member, 'Member', 'm@test.com'));
+
+    const order: string[] = [];
+    const originalClear = taskRepo.clearAssigneeInWorkspace.bind(taskRepo);
+    const originalAdd = activityRepo.add.bind(activityRepo);
+    const originalRemove = repo.removeMember.bind(repo);
+    taskRepo.clearAssigneeInWorkspace = async (workspaceId: string, userId: string) => {
+      order.push('clearAssigneeInWorkspace');
+      await originalClear(workspaceId, userId);
+    };
+    activityRepo.add = async (data) => {
+      order.push('activity');
+      await originalAdd(data);
+    };
+    repo.removeMember = async (workspaceId: string, userId: string) => {
+      order.push('removeMember');
+      return originalRemove(workspaceId, userId);
+    };
+
+    const result = await service.removeMember('user-2', ws.id, 'user-2');
+    expect(result.ok).toBe(true);
+    expect(order).toEqual(['clearAssigneeInWorkspace', 'activity', 'removeMember']);
+  });
+
+  it('recorder gagal: addMember tetap sukses', async () => {
+    const ws = repo.seed(makeGroupWorkspace('user-1'));
+    repo.seedMember(ws.id, makeMember('user-1', MemberRole.Owner, 'Owner', 'o@test.com'));
+    activityRepo.failAdd = true;
+    notificationRepo.failAdd = true;
+
+    const result = await service.addMember('user-1', ws.id, targetEmail, MemberRole.Member);
+    expect(result.ok).toBe(true);
   });
 });

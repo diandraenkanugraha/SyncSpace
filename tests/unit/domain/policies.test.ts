@@ -41,6 +41,8 @@ function testPolicy(name: string, policy: PermissionPolicy, expected: Record<str
 
     // Komentar
     it(`canComment = ${expected.canComment}`, () => expect(policy.canComment()).toBe(expected.canComment));
+    it(`canEditComment(own) = ${expected.canEditCommentOwn}`, () => expect(policy.canEditComment(true)).toBe(expected.canEditCommentOwn));
+    it(`canEditComment(not own) = ${expected.canEditCommentNotOwn}`, () => expect(policy.canEditComment(false)).toBe(expected.canEditCommentNotOwn));
     it(`canDeleteComment(own) = ${expected.canDeleteCommentOwn}`, () => expect(policy.canDeleteComment(true)).toBe(expected.canDeleteCommentOwn));
     it(`canDeleteComment(not own) = ${expected.canDeleteCommentNotOwn}`, () => expect(policy.canDeleteComment(false)).toBe(expected.canDeleteCommentNotOwn));
 
@@ -70,6 +72,8 @@ const ownerExpected = {
   canDeleteTaskOwn: true,
   canDeleteTaskNotOwn: true,
   canComment: true,
+  canEditCommentOwn: true,
+  canEditCommentNotOwn: false,
   canDeleteCommentOwn: true,
   canDeleteCommentNotOwn: true,
   canWriteDocument: true,
@@ -94,6 +98,8 @@ const adminExpected = {
   canDeleteTaskOwn: true,
   canDeleteTaskNotOwn: true,
   canComment: true,
+  canEditCommentOwn: true,
+  canEditCommentNotOwn: false,
   canDeleteCommentOwn: true,
   canDeleteCommentNotOwn: true,
   canWriteDocument: true,
@@ -118,6 +124,8 @@ const memberExpected = {
   canDeleteTaskOwn: true,
   canDeleteTaskNotOwn: false,
   canComment: true,
+  canEditCommentOwn: true,
+  canEditCommentNotOwn: false,
   canDeleteCommentOwn: true,
   canDeleteCommentNotOwn: false,
   canWriteDocument: true,

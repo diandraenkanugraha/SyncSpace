@@ -8,11 +8,16 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { TaskService } from '@/services/TaskService';
+import { ActivityService } from '@/services/ActivityService';
+import { NotificationService } from '@/services/NotificationService';
 import { InMemoryWorkspaceRepository } from '../../fakes/InMemoryWorkspaceRepository';
 import { InMemoryBoardRepository } from '../../fakes/InMemoryBoardRepository';
 import { InMemoryBoardColumnRepository } from '../../fakes/InMemoryBoardColumnRepository';
 import { InMemoryTaskRepository } from '../../fakes/InMemoryTaskRepository';
 import { InMemoryLabelRepository } from '../../fakes/InMemoryLabelRepository';
+import { InMemoryProfileRepository } from '../../fakes/InMemoryProfileRepository';
+import { InMemoryActivityLogRepository } from '../../fakes/InMemoryActivityLogRepository';
+import { InMemoryNotificationRepository } from '../../fakes/InMemoryNotificationRepository';
 import { MemberRole } from '@/domain/enums/MemberRole';
 import { WorkspaceType } from '@/domain/enums/WorkspaceType';
 import { Workspace } from '@/domain/entities/Workspace';
@@ -22,12 +27,17 @@ import { BoardColumn } from '@/domain/entities/BoardColumn';
 import { TaskCard } from '@/domain/entities/TaskCard';
 import { Label } from '@/domain/entities/Label';
 import { Priority } from '@/domain/enums/Priority';
+import { ActivityAction } from '@/domain/enums/ActivityAction';
+import { NotificationType } from '@/domain/enums/NotificationType';
 
 let wsRepo: InMemoryWorkspaceRepository;
 let boardRepo: InMemoryBoardRepository;
 let colRepo: InMemoryBoardColumnRepository;
 let taskRepo: InMemoryTaskRepository;
 let labelRepo: InMemoryLabelRepository;
+let profileRepo: InMemoryProfileRepository;
+let activityRepo: InMemoryActivityLogRepository;
+let notificationRepo: InMemoryNotificationRepository;
 let service: TaskService;
 
 const NOW_ISO = '2026-11-13T00:00:00Z';
@@ -38,7 +48,18 @@ beforeEach(() => {
   colRepo = new InMemoryBoardColumnRepository();
   taskRepo = new InMemoryTaskRepository();
   labelRepo = new InMemoryLabelRepository();
-  service = new TaskService(wsRepo, boardRepo, colRepo, taskRepo, labelRepo);
+  profileRepo = new InMemoryProfileRepository();
+  activityRepo = new InMemoryActivityLogRepository();
+  notificationRepo = new InMemoryNotificationRepository();
+  service = new TaskService(
+    wsRepo,
+    boardRepo,
+    colRepo,
+    taskRepo,
+    labelRepo,
+    new ActivityService(activityRepo, wsRepo, profileRepo),
+    new NotificationService(notificationRepo, profileRepo, wsRepo),
+  );
 });
 
 function seedScenario(): { workspaceId: string; columnId: string; column2Id: string } {
@@ -512,5 +533,97 @@ describe('TaskService.move()', () => {
       expect(result.data.task.position).toBe(1000);
       expect(result.data.task.columnId).toBe(scenario.columnId);
     }
+  });
+});
+
+describe('TaskService activity & notifikasi (M5)', () => {
+  it('create: activity created + notifikasi task_assigned ke assignee', async () => {
+    const scenario = seedScenario();
+    const result = await service.create('owner-1', {
+      columnId: scenario.columnId,
+      title: 'Task Baru',
+      assigneeId: 'member-1',
+    });
+    expect(result.ok).toBe(true);
+
+    expect(activityRepo.added).toHaveLength(1);
+    expect(activityRepo.added[0]).toMatchObject({
+      action: ActivityAction.Created,
+      entityType: 'task',
+      metadata: { title: 'Task Baru' },
+    });
+    expect(notificationRepo.forRecipient('member-1')).toHaveLength(1);
+    expect(notificationRepo.forRecipient('member-1')[0].type).toBe(NotificationType.TaskAssigned);
+    expect(notificationRepo.forRecipient('owner-1')).toHaveLength(0);
+  });
+
+  it('create oleh assignee sendiri: tidak ada notifikasi', async () => {
+    const scenario = seedScenario();
+    const result = await service.create('member-1', {
+      columnId: scenario.columnId,
+      title: 'Task Sendiri',
+      assigneeId: 'member-1',
+    });
+    expect(result.ok).toBe(true);
+    expect(notificationRepo.notifications).toHaveLength(0);
+  });
+
+  it('update kolom: activity moved (from/to), bukan updated; assignee dinotifikasi', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId, { assigneeId: 'member-1' }));
+
+    const result = await service.update('owner-1', 'task-1', { columnId: scenario.column2Id });
+    expect(result.ok).toBe(true);
+
+    expect(activityRepo.added).toHaveLength(1);
+    expect(activityRepo.added[0]).toMatchObject({
+      action: ActivityAction.Moved,
+      metadata: { from: 'To Do', to: 'Done' },
+    });
+    expect(notificationRepo.forRecipient('member-1')[0].type).toBe(NotificationType.TaskMoved);
+  });
+
+  it('update nilai yang sama: tidak mencatat activity', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId));
+
+    const result = await service.update('owner-1', 'task-1', { title: 'Task task-1' });
+    expect(result.ok).toBe(true);
+    expect(activityRepo.added).toHaveLength(0);
+  });
+
+  it('move dalam kolom yang sama: activity moved tidak dicatat', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId, { position: 3000 }));
+    taskRepo.seed(makeTask('task-2', scenario.columnId, { position: 2000 }));
+
+    const result = await service.move('owner-1', 'task-1', { columnId: scenario.columnId, index: 0 });
+    expect(result.ok).toBe(true);
+    expect(activityRepo.added).toHaveLength(0);
+  });
+
+  it('delete: activity deleted menyimpan judul', async () => {
+    const scenario = seedScenario();
+    taskRepo.seed(makeTask('task-1', scenario.columnId));
+
+    const result = await service.delete('owner-1', 'task-1');
+    expect(result.ok).toBe(true);
+    expect(activityRepo.added[0]).toMatchObject({
+      action: ActivityAction.Deleted,
+      metadata: { title: 'Task task-1' },
+    });
+  });
+
+  it('recorder gagal: aksi utama tetap sukses', async () => {
+    const scenario = seedScenario();
+    activityRepo.failAdd = true;
+    notificationRepo.failAdd = true;
+
+    const result = await service.create('owner-1', {
+      columnId: scenario.columnId,
+      title: 'Tetap Sukses',
+      assigneeId: 'member-1',
+    });
+    expect(result.ok).toBe(true);
   });
 });
