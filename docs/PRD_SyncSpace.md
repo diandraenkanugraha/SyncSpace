@@ -2,7 +2,7 @@
 
 **Collaborative Workspace & Kanban Management System** - *One Space. Every Idea. Every Task.*
 UAS PBO - Kelompok 1, INF 3 A - Ketua/pengembang: Diandra Enka Nugraha
-Dibuat: 8 November 2026, diperbarui 15 November 2026 - Status: **M0-M4 terbukti** (15 November 2026); fitur M5-M8 masih **Rancangan** sampai ada bukti implementasi
+Dibuat: 8 November 2026, diperbarui 19 November 2026 - Status: **M0-M5 terbukti** (19 November 2026); fitur M6-M8 masih **Rancangan** sampai ada bukti implementasi
 Tenggat: presentasi rencana 10 November 2026 (selesai); **UAS 8 Desember 2026**.
 
 Dokumen ini adalah acuan tunggal untuk membangun aplikasi. Diagram (21 PNG + PlantUML) dan `schema.sql` adalah lampirannya. Jika kode bertentangan dengan dokumen ini, **tanyakan dulu**, jangan diam-diam mengubah.
@@ -129,6 +129,29 @@ SyncSpace menyatukan dokumen, workspace, dan Kanban dalam satu aplikasi web untu
 | 3 | Use case dan activity menjadi lampiran/1 slide ringkas | Bukan fokus penilaian |
 | 4 | Perapian kode kecil: komentar di kelas inti dan `SupabaseAuthRepository`, tanpa perubahan perilaku | Memudahkan pembedahan kode |
 | 5 | Urutan milestone M5 → M7 → M6; M6 tetap penuh dengan pemotongan sesuai Bagian 15 bila perlu | M7 wajib (File Handling); M6 paling aman dikurangi |
+
+### 2.7 Perubahan selama implementasi M5 (disetujui pemilik proyek, 18-19 November 2026)
+
+| # | Perubahan | Alasan |
+|---|---|---|
+| 1 | Ambang "Segera" = deadline dalam 48 jam dan kolom belum `is_done`; "Terlambat" = deadline lewat dan kolom belum `is_done`. Fungsi murni `getDeadlineStatus(dueDate, now, isDone)` di `lib/utils/deadline.ts` mengembalikan `none`, `soon`, atau `overdue`. Task di kolom `is_done` tidak pernah ditandai | US-F1; fungsi murni dapat diuji Vitest tanpa database |
+| 2 | Pencatatan activity dan pengiriman notifikasi **tidak pernah menggagalkan aksi utama**: `ActivityService.record` dan semua `NotificationService.notify*` tidak melempar galat, kegagalan hanya dicatat ke console | Aksi pengguna (komentar, pindah task, tambah anggota) lebih penting daripada log; log dan notifikasi bersifat pendukung |
+| 3 | `docs/sql/004_m5_kolaborasi_hardening.sql` (dijalankan sekali; `schema.sql` tidak diubah). Setelah 004: **41 policy, 18 trigger, 24 fungsi** di schema `public` (policy tetap, trigger +2, fungsi +2 dari 41/16/22). Perbandingan hitungan terbukti dari kueri `pg_policies`, `pg_trigger` non-internal, dan `pg_proc` | Menutup celah RLS pada tabel kolaborasi; SQL tambahan selalu lewat berkas bernomor |
+| 4 | Notifikasi dimasukkan **satu per penerima** (`Promise.allSettled`), bukan batch. Insert notifikasi tanpa `.select()` | Satu baris yang ditolak RLS membatalkan seluruh batch; `nt_select` hanya untuk penerima, sedangkan pelaku menulis untuk orang lain |
+| 5 | Log `member_removed` untuk jalur keluar sendiri ditulis **sebelum** baris `workspace_members` dihapus | `al_insert` mensyaratkan pelaku masih anggota; akibatnya log bisa tercatat walau penghapusan lalu gagal (keterbatasan, lihat 16.5) |
+| 6 | Nama penulis komentar dan pelaku activity diambil lewat `ProfileRepository.listDisplayNames` (kueri datar), tanpa embed `profiles`. Jika gagal, nama fallback "Pengguna" dan daftar tetap tampil | Pelajaran M2 dan M3 tentang embed + RLS |
+| 7 | `ActivityLogRepository` tidak memperluas `Repository<T>`; hanya `add` dan `listByWorkspace`. Entitas `ActivityLog` tanpa method pengubah. Append-only ditegakkan di tiga lapis: entitas, interface, dan RLS (tanpa policy update/delete). Terbukti: `update=0 delete=0` oleh Owner di database nyata | PRD Bagian 7 |
+| 8 | `PermissionPolicy.canEditComment(isAuthor)` dan `canDeleteComment(isAuthor)` ditambahkan. Ubah komentar: hanya penulis (semua peran). Hapus komentar: penulis, atau Owner/Admin untuk semua | Matriks Bagian 4 |
+| 9 | Respons task memuat `boardId` (`TaskDetail.boardId`) | Disiapkan untuk tautan notifikasi di M8 |
+| 10 | Notifikasi `task_*` **belum punya tautan** ke board karena `/api/notifications` tidak memuat `boardId`; hanya `member_added` yang tertaut ke workspace | Tautan butuh perubahan backend; ditunda ke M8 |
+| 11 | Badge notifikasi di header diperbarui lewat event browser `notifications:changed` (konstanta di `lib/utils/notificationEvents.ts`), dipancarkan setelah tandai dibaca berhasil | Header dan halaman notifikasi tidak berbagi state; pola Observer |
+| 12 | Hapus komentar memakai `window.confirm` (dialog konfirmasi biasa) | Konsisten dengan keputusan 2.4 butir 3; gaya diseragamkan di M8 |
+| 13 | Kelas tambahan: entitas `Comment`, `Notification`, `ActivityLog`; enum `ActivityAction`, `NotificationType`; interface `CommentRepository`, `NotificationRepository`, `ActivityLogRepository` dan implementasi `SupabaseCommentRepository`, `SupabaseNotificationRepository`, `SupabaseActivityLogRepository`; `CommentService`, `NotificationService`, `ActivityService`; `commentController.ts`, `notificationController.ts`, `activityController.ts` (fungsi) | Bagian 8.1 |
+| 14 | `TaskService` menerima `ActivityService` dan `NotificationService` lewat constructor; `WorkspaceService` juga. Log `created/updated/moved/deleted` dan notifikasi `task_assigned/task_moved` dicatat setelah aksi utama sukses. `moved` hanya bila kolom benar-benar berubah (urutan dalam kolom tidak dicatat). `updated` hanya bila ada field berubah | Menghindari log berisik |
+| 15 | Warna badge "Terlambat" dan "Segera" diperbaiki agar lolos WCAG AA di Light dan Dark (teks 10 px): terukur Terlambat 6,96 dan Segera 6,32 di Light, Terlambat 5,42 dan Segera 9,35 di Dark | Bagian 11 (kontras WCAG AA); sebelum perbaikan Light 3,97 dan 4,48 |
+| 16 | Commit `2d23a35` tidak sengaja menimpa `docs/PRD_SyncSpace.md` dengan teks tambalan (76 baris). PRD penuh dipulihkan di commit `e243d9b` | Pelajaran: tambalan tidak boleh disimpan dengan nama PRD |
+
+M5 mencakup tugas tertunda dari M2 (butir 2.3 nomor 1): activity `member_added`, `member_removed`, `role_changed` dan notifikasi `member_added` kini dibuat di `WorkspaceService`.
 ---
 
 ## 3. Ruang lingkup
@@ -230,7 +253,7 @@ Sumber kebenaran: `schema.sql` (12 tabel, constraint, trigger, RLS; sudah diuji)
 - RLS memakai fungsi bantu `is_member`, `is_admin_or_owner`, `workspace_of_*` (security definer) agar tidak rekursif.
 - `activity_logs` hanya punya policy select dan insert (append-only); insert hanya dengan `actor_id = auth.uid()`.
 - Kolom `profiles.email` sudah tercermin di diagram ERD 1-4 (`docs/diagram/`).
-- `docs/sql/002_m2_workspace_hardening.sql` dan `docs/sql/003_m3_board_task_hardening.sql` melengkapi `schema.sql` (perubahan 2.3 butir 3 dan 2.4 butir 4). Tidak ada tabel atau kolom berubah, jadi ERD tetap. Setelah 003: 41 policy, 16 trigger, 22 fungsi di schema `public` (hitungan kueri `pg_policies`/`pg_trigger` non-internal/`pg_proc`). M4 tidak mengubah database.
+- - `docs/sql/002_m2_workspace_hardening.sql`, `003_m3_board_task_hardening.sql`, dan `004_m5_kolaborasi_hardening.sql` melengkapi `schema.sql` (perubahan 2.3 butir 3, 2.4 butir 4, 2.7 butir 3). Tidak ada tabel atau kolom berubah, jadi ERD tetap. Setelah 004: 41 policy, 18 trigger, 24 fungsi di schema `public`. M4 tidak mengubah database.
 
 ## 8. Arsitektur kode
 
@@ -264,8 +287,11 @@ tests/ (unit + fakes)
 | Tambahan M2 | `RepositoryError`; `WorkspaceRepository`, `UserDirectory` (interface) dan `SupabaseUserDirectory`; `WorkspaceService`; `workspaceController.ts` | `domain/`, `repositories/`, `services/`, `controllers/` |
 | Tambahan M3 | `Priority` (enum); `Board`, `BoardColumn`, `TaskCard`, `Label` (entitas); `DomainValidationError`; `BoardRepository`, `BoardColumnRepository`, `TaskRepository`, `LabelRepository` (interface) dan `SupabaseBoardRepository`, `SupabaseBoardColumnRepository`, `SupabaseTaskRepository`, `SupabaseLabelRepository`; `BoardService`, `TaskService`; `boardController.ts`, `taskController.ts`, `labelController.ts` (fungsi) | `domain/`, `repositories/`, `services/`, `controllers/` |
 | Tambahan M4 | `MoveTaskParams`; `TaskRepository.updatePositions`; `TaskService.move` | `services/`, `repositories/` |
+| Tambahan M5 | `Comment`, `Notification`, `ActivityLog` (entitas); `ActivityAction`, `NotificationType` (enum); `CommentRepository`, `NotificationRepository`, `ActivityLogRepository` (interface) dan `SupabaseCommentRepository`, `SupabaseNotificationRepository`, `SupabaseActivityLogRepository`; `CommentService`, `NotificationService`, `ActivityService`; `commentController.ts`, `notificationController.ts`, `activityController.ts` (fungsi); `PermissionPolicy.canEditComment`/`canDeleteComment` | `domain/`, `repositories/`, `services/`, `controllers/` |
 
 Catatan: `lib/utils/position.ts`, `lib/utils/deadline.ts`, dan `lib/utils/kanban.ts` berisi fungsi murni yang diuji Vitest.
+
+Catatan M5: `lib/utils/time.ts`, `lib/utils/activity.ts`, `lib/utils/notificationEvents.ts`, dan `getDeadlineStatus` di `deadline.ts` berisi fungsi murni (atau konstanta) yang diuji Vitest.
 
 **Aturan OOP:** state entitas `private` + method yang memvalidasi (mis. `TaskCard.changePriority`, `moveToColumn`, `isOverdue(now, isDone)`); Service bergantung pada interface; tidak ada query Supabase di View/Controller/Service; hak akses diputuskan oleh `PermissionPolicy`, bukan `if (role === ...)` yang tersebar.
 
@@ -358,9 +384,9 @@ Halaman Kalender, About, dan Terima Undangan **tidak dibuat**.
 | **M2 Workspace** | US-B1..B5, entitas + policy + repository + service + controller | Peran diuji 3 akun, unit test policy hijau | Terbukti (13 Nov) |
 | **M3 Board dan Task** | US-D1..D3, D5, tampilan board | CRUD board/kolom/task jalan | Terbukti (14 Nov) |
 | **M4 Drag-and-drop** | US-D4, fungsi posisi + tes | Posisi tersimpan setelah refresh, rollback saat gagal | Terbukti (15 Nov) |
-| **M5 Kolaborasi dan Deadline** | US-E1..E3, F1, ditambah tugas tertunda M2 (notifikasi `member_added`, activity log anggota) | Komentar, log, notifikasi, indikator benar | **Berikutnya** |
+| **M5 Kolaborasi dan Deadline** | US-E1..E3, F1, ditambah tugas tertunda M2 (notifikasi `member_added`, activity log anggota) | Komentar, log, notifikasi, indikator benar | Terbukti (19 Nov) |
 | **M6 Dokumen, Cari, Analytics** | US-C1..C2, G1..G2, Dashboard | Filter gabungan dan statistik benar | Belum |
-| **M7 Ekspor laporan** | US-I1 + unit test exporter | CSV terbuka benar di Excel; error ditangani | Belum |
+| **M7 Ekspor laporan** | US-I1 + unit test exporter | CSV terbuka benar di Excel; error ditangani | **Berikutnya** |
 | **M8 Penyempurnaan** | UI mengikuti referensi, responsif, skeleton, toast, bug, uji penuh, deploy final | Semua TC lulus, dokumen laporan terisi | Belum |
 
 **Templat prompt untuk OpenCode (per milestone):**
@@ -420,3 +446,36 @@ Halaman Kalender, About, dan Terima Undangan **tidak dibuat**.
 - Touch (TouchSensor 200 ms) belum diuji di perangkat nyata. UI Member dan Light mode belum diuji di browser untuk drag.
 - Klien hanya memperbarui posisi task yang dipindah dari respons server; task lain di kolom yang dinomori ulang diperbarui pada refresh berikutnya (urutan relatif tetap benar).
 - Diagram Class 5 belum memuat kelas M4 (`MoveTaskParams`, `TaskRepository.updatePositions`).
+
+### 16.5 Utang teknis dan butir terbuka dari M5
+
+**Keterbatasan (catat di laporan Bab 5.2):**
+- Log `member_removed` untuk jalur keluar sendiri ditulis sebelum penghapusan baris anggota; bila penghapusan gagal, log sudah tercatat (2.7 butir 5).
+- Notifikasi `task_commented` ke pembuat task yang sudah keluar workspace ditolak RLS; galat ditelan dan dicatat (perilaku benar, tetapi pembuat itu tidak dinotifikasi).
+- Pencatatan activity dan notifikasi yang gagal hanya muncul di console server; tidak ada antrean ulang (2.7 butir 2).
+- Teks activity `member_added` dan `member_removed` tidak memuat nama anggota yang ditambah atau dikeluarkan (metadata hanya berisi `role`). Perbaikan butuh perubahan di Service; ditunda ke M8.
+- `ActivityFeed` tidak menyegarkan diri setelah aksi di halaman yang sama; data baru muncul saat dimuat ulang.
+- Badge notifikasi hanya diperbarui oleh event dari halaman notifikasi atau saat berpindah halaman; perubahan dari tab lain baru terlihat saat navigasi.
+- Notifikasi `task_*` tanpa tautan ke board (2.7 butir 10).
+- Repository daftar notifikasi, komentar, dan activity melewati baris yang gagal dikonversi menjadi entitas tanpa menampilkan galat (sama seperti utang M3).
+- Hapus komentar memakai `window.confirm`; gayanya berbeda dari dialog shadcn di bagian lain.
+
+**Kode yang perlu dirapikan (M8 atau sesi perapian):**
+- `Notification.markRead()` di entitas tidak dipakai repository (kode mati kecil).
+- Isi ringkas `docs/sql/004_m5_kolaborasi_hardening.sql` belum dirangkum di 2.7 butir 3 (trigger +2, fungsi +2); isi rincian dari berkas SQL-nya.
+
+**Belum terbukti:**
+- UI peran Admin (backend Admin terbukti untuk komentar, activity, notifikasi).
+- Touch (TouchSensor) di perangkat nyata.
+- Activity dan notifikasi `member_added` dan `member_removed` lewat API (kode ditinjau dan diuji unit; `role_changed` terbukti di database nyata).
+- Badge belum dibaca lintas pengguna di domain produksi dan lebar 360 px di produksi (keduanya terbukti di lokal).
+- Light mode diukur dengan menghapus kelas `dark` pada `<html>` (CSS Light yang sama), bukan lewat `theme_preference`.
+- Sinkronisasi tema dari profil: setelah menyimpan Light lewat `/settings`, halaman yang dimuat penuh tetap Dark dan `localStorage.theme` tertinggal dari profil. Pada pemuatan berikutnya tema kembali sama dengan profil. Penyebab belum dipahami (dugaan: balapan antara `ThemeSync` dan penerapan tema di mode dev). US-A4 mensyaratkan tema dipakai saat login berikutnya; periksa `ThemeSync.tsx` dan halaman `/settings` sebelum menyatakan ini bug.
+- Uji "tandai satu notifikasi dibaca" saat ada dua notifikasi sempat menampilkan badge tidak berubah; uji ulang dengan satu notifikasi lulus, kegagalan pertama tidak dapat direproduksi.
+
+**Data uji di database bersama:**
+- Board "Uji M3" masih ada di "Workspace Uji M2" (terlihat 19 November).
+- Baris `activity_logs` dan `notifications` dari uji M5 tetap ada setelah board uji dihapus (log append-only dan tidak dihapus oleh cascade board).
+- Label uji dan lima akun uji (lihat Konteks Bagian 8). Putuskan pembersihan sebelum demo.
+
+**Diagram:** Diagram Class 5 belum memuat kelas M5 (daftar di 2.7 butir 13).
