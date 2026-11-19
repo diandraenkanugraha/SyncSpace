@@ -232,6 +232,12 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
     return sortedColumns.flatMap((c) => c.tasks).find((t) => t.id === activeId) ?? null;
   }, [activeId, sortedColumns]);
 
+  // Kolom asal task yang sedang di-drag (untuk indikator deadline di DragOverlay).
+  const activeTaskIsDone = useMemo(
+    () => sortedColumns.find((c) => c.id === activeTask?.columnId)?.isDone ?? false,
+    [activeTask, sortedColumns],
+  );
+
   // Sensor setup untuk dnd-kit
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -694,6 +700,7 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
               <TaskCard
                 task={activeTask}
                 labels={boardData.labels}
+                isDone={activeTaskIsDone}
                 onClick={() => {}}
               />
             </div>

@@ -44,6 +44,7 @@ import {
 import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { MemberRole } from '@/domain/enums/MemberRole';
 import { BoardList } from '@/components/kanban/BoardList';
+import { ActivityFeed } from '@/components/collaboration/ActivityFeed';
 import type { WorkspaceResponseData, MemberResponseData } from '@/controllers/workspaceController';
 
 interface WorkspaceDetailClientProps {
@@ -510,6 +511,9 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
             })}
           </CardContent>
         </Card>
+
+        {/* Activity log (M5, US-E2) */}
+        <ActivityFeed workspaceId={workspaceId} />
 
         {/* Dialog Ubah Workspace */}
         <Dialog open={editOpen} onOpenChange={setEditOpen}>
