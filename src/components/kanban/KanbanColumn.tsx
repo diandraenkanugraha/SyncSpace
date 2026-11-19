@@ -194,6 +194,7 @@ export function KanbanColumn({
                 key={task.id}
                 task={task}
                 labels={labels}
+                isDone={column.isDone}
                 onClick={() => onSelectTask(task)}
                 data-dnd-kit-sortable-id={task.id}
               />

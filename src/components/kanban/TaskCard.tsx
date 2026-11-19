@@ -11,7 +11,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Calendar03Icon, UserIcon } from '@hugeicons/core-free-icons';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { formatDeadline } from '@/lib/utils/deadline';
+import { formatDeadline, getDeadlineStatus } from '@/lib/utils/deadline';
 import { getPriorityMeta } from '@/lib/utils/kanban';
 import type { TaskResponseData } from '@/controllers/boardController';
 import type { LabelResponseData } from '@/controllers/labelController';
@@ -20,10 +20,12 @@ import { cn } from '@/lib/utils';
 interface TaskCardProps {
   task: TaskResponseData;
   labels: readonly LabelResponseData[];
+  /** Kolom tempat task berada; task di kolom is_done tidak pernah ditandai. */
+  isDone: boolean;
   onClick: () => void;
 }
 
-export function TaskCard({ task, labels, onClick }: TaskCardProps) {
+export function TaskCard({ task, labels, isDone, onClick }: TaskCardProps) {
   const priorityMeta = getPriorityMeta(task.priority);
 
   const taskLabels = useMemo(() => {
@@ -32,14 +34,18 @@ export function TaskCard({ task, labels, onClick }: TaskCardProps) {
     return task.labelIds.map((id) => map.get(id)).filter((l): l is LabelResponseData => Boolean(l));
   }, [task.labelIds, labels]);
 
-  const formattedDeadline = useMemo(() => {
+  const deadline = useMemo(() => {
     if (!task.dueDate) return null;
     try {
-      return formatDeadline(task.dueDate, new Date());
+      const now = new Date();
+      return {
+        label: formatDeadline(task.dueDate, now),
+        status: getDeadlineStatus(task.dueDate, now, isDone),
+      };
     } catch {
       return null;
     }
-  }, [task.dueDate]);
+  }, [task.dueDate, isDone]);
 
   return (
     <Card
@@ -98,11 +104,24 @@ export function TaskCard({ task, labels, onClick }: TaskCardProps) {
             {priorityMeta.label}
           </Badge>
 
-          {formattedDeadline && (
+          {deadline && (
             <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
               <HugeiconsIcon icon={Calendar03Icon} className="size-3 shrink-0" />
-              <span>{formattedDeadline}</span>
+              <span>{deadline.label}</span>
             </span>
+          )}
+
+          {deadline && deadline.status !== 'none' && (
+            <Badge
+              variant={deadline.status === 'overdue' ? 'destructive' : 'outline'}
+              className={cn(
+                'text-[10px] h-4 px-1.5 font-medium',
+                deadline.status === 'soon' &&
+                  'border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-400',
+              )}
+            >
+              {deadline.status === 'overdue' ? 'Terlambat' : 'Segera'}
+            </Badge>
           )}
         </div>
 

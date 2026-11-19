@@ -16,6 +16,7 @@ import type { LabelResponseData } from '@/controllers/labelController';
 interface SortableTaskCardProps {
   task: TaskResponseData;
   labels: readonly LabelResponseData[];
+  isDone: boolean;
   onClick: () => void;
   'data-dnd-kit-sortable-id': string;
 }
@@ -23,6 +24,7 @@ interface SortableTaskCardProps {
 export function SortableTaskCard({
   task,
   labels,
+  isDone,
   onClick,
   'data-dnd-kit-sortable-id': sortableId,
 }: SortableTaskCardProps) {
@@ -58,7 +60,7 @@ export function SortableTaskCard({
       {...listeners}
       // Pastikan klik pada card tetap jalan (listeners dari useSortable tidak mencegah click)
     >
-      <TaskCard task={task} labels={labels} onClick={onClick} />
+      <TaskCard task={task} labels={labels} isDone={isDone} onClick={onClick} />
     </div>
   );
 }

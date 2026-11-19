@@ -34,6 +34,7 @@ import { toWibIso, splitWib } from '@/lib/utils/deadline';
 import { formatPriority } from '@/lib/utils/kanban';
 import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { MemberRole } from '@/domain/enums/MemberRole';
+import { CommentSection } from '@/components/collaboration/CommentSection';
 import type { TaskResponseData, ColumnResponseData } from '@/controllers/boardController';
 import type { LabelResponseData } from '@/controllers/labelController';
 import type { MemberResponseData } from '@/controllers/workspaceController';
@@ -443,6 +444,18 @@ function TaskForm({
           </div>
         </DialogFooter>
       </form>
+
+      {/* Komentar (US-E1): di luar <form> task agar tidak ada form bersarang */}
+      {isEditing && task && (
+        <div className="mt-4">
+          <CommentSection
+            key={task.id}
+            taskId={task.id}
+            myRole={myRole}
+            currentUserId={currentUserId}
+          />
+        </div>
+      )}
 
       {/* Dialog Konfirmasi Hapus Task */}
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
