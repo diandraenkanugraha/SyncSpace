@@ -111,13 +111,15 @@ export function TaskCard({ task, labels, isDone, onClick }: TaskCardProps) {
             </span>
           )}
 
-          {deadline && deadline.status !== 'none' && (
+                    {deadline && deadline.status !== 'none' && (
             <Badge
-              variant={deadline.status === 'overdue' ? 'destructive' : 'outline'}
+              variant="outline"
               className={cn(
                 'text-[10px] h-4 px-1.5 font-medium',
+                deadline.status === 'overdue' &&
+                  'border-red-600/50 bg-red-600/10 text-red-800 dark:border-red-500/50 dark:bg-red-500/15 dark:text-red-400',
                 deadline.status === 'soon' &&
-                  'border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-400',
+                  'border-amber-600/50 bg-amber-500/15 text-amber-800 dark:border-amber-500/50 dark:text-amber-400',
               )}
             >
               {deadline.status === 'overdue' ? 'Terlambat' : 'Segera'}
