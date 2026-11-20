@@ -6,6 +6,8 @@
  * - signUp email terdaftar -> error "User already registered"
  *   (kode Auth API: user_already_exists / email_exists).
  * - signIn kredensial salah -> kode invalid_credentials.
+ * Generic SupabaseBaseRepository = data yang dikelola (AuthCallResult),
+ * bukan entitas domain; T hanya phantom dan tidak dipakai saat runtime.
  */
 
 import { SupabaseBaseRepository } from '@/repositories/supabase/SupabaseBaseRepository';
@@ -13,7 +15,7 @@ import type { AuthRepository, AuthCallResult } from '@/repositories/interfaces/A
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export class SupabaseAuthRepository
-  extends SupabaseBaseRepository<unknown>
+  extends SupabaseBaseRepository<AuthCallResult>
   implements AuthRepository
 {
   constructor(supabase: SupabaseClient) {
