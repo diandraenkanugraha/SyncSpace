@@ -1,5 +1,6 @@
 /**
  * OwnerPolicy (PRD Bagian 4: Owner punya akses penuh kecuali transfer Owner).
+ * Inheritance: mewarisi kontrak PermissionPolicy; hanya mengisi aturan Owner.
  */
 
 import { PermissionPolicy } from '@/domain/policies/PermissionPolicy';

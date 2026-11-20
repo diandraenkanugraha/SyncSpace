@@ -1,5 +1,6 @@
 /**
  * AdminPolicy (PRD Bagian 4: Admin punya akses terbatas).
+ * Inheritance: mewarisi kontrak PermissionPolicy; hanya mengisi aturan Admin.
  */
 
 import { PermissionPolicy } from '@/domain/policies/PermissionPolicy';

@@ -2,6 +2,8 @@
  * TaskService (PRD Bagian 8.1, Class 5, M3 - US-D3, D5).
  * Aturan bisnis task dan label workspace. Bergantung pada interface repository.
  * Sumber daya tidak terlihat (RLS) atau bukan anggota -> NOT_FOUND.
+ * Abstraction: hanya bergantung pada interface repository, bukan implementasi
+ * Supabase, sehingga bisa diuji dengan repository palsu.
  */
 
 import type { WorkspaceRepository } from '@/repositories/interfaces/WorkspaceRepository';

@@ -2,6 +2,8 @@
  * PermissionPolicy (PRD Bagian 8.1, Class 6, abstract).
  * Mencakup SELURUH matriks PRD Bagian 4 agar dipakai ulang M3-M7.
  * Semua method murni boolean tanpa side effect.
+ * Abstraction & polymorphism: Service hanya memanggil kontrak ini; perilaku
+ * ditentukan subclass yang dipilih PolicyFactory.
  */
 
 import { MemberRole } from '@/domain/enums/MemberRole';

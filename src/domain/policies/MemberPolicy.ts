@@ -1,5 +1,6 @@
 /**
  * MemberPolicy (PRD Bagian 4: Member punya akses dasar).
+ * Inheritance: mewarisi kontrak PermissionPolicy; hanya mengisi aturan Member.
  */
 
 import { PermissionPolicy } from '@/domain/policies/PermissionPolicy';

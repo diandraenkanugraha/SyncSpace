@@ -49,6 +49,8 @@ export class WorkspaceService {
   }
 
   private handleCatch(error: unknown): Result<never> {
+    // Entitas Workspace melempar Error polos (bukan DomainValidationError),
+    // jadi pesan validasi dikenali dari teksnya.
     if (error instanceof Error && error.message.includes('1-60 karakter')) {
       return fail('VALIDATION_ERROR', error.message);
     }
