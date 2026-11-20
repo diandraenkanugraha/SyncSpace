@@ -61,33 +61,34 @@ SyncSpace menyatukan dokumen, workspace, dan Kanban dalam satu aplikasi web untu
 | 4 | Board wajib punya minimal 1 kolom; kolom yang masih berisi task tidak bisa dihapus | Konsisten dengan ERD (`||--|{`) |
 | 5 | Hak Admin menambah anggota hanya sebagai Member; Owner bisa menambah Admin | Perubahan peran adalah hak Owner |
 
-### 2.2 Perubahan selama implementasi M1 (disetujui pemilik proyek, 11-12 November 2026)
-
-> Catatan penyusunan: bagian 2.2 dan 2.3 disusun ulang dari berkas Konteks (keputusan 7.1 dan 7.2) karena teks aslinya tidak ada di berkas yang digabung. Jika repo sudah punya teks 2.2/2.3 sendiri, pakai teks repo dan hapus catatan ini.
+### 2.2 Perubahan selama implementasi M0-M1 (disetujui pemilik proyek, 11-12 November 2026)
 
 | # | Perubahan | Alasan |
 |---|---|---|
-| 1 | Server memakai `getClaims()` untuk identitas sesi, bukan `getSession()`; Controller tidak memanggil `getUser()` | Identitas diverifikasi, bukan sekadar dibaca dari cookie |
-| 2 | `ProfileRepository` dan `AuthRepository` (beserta Service-nya) dibuat di M1 | Menjaga lapisan Repository sejak awal |
-| 3 | Logout idempoten: `POST /api/auth/logout` selalu sukses | Sesi yang sudah berakhir tidak perlu galat |
-| 4 | **Pengecualian lapisan:** `lib/supabase/health.ts`, `session.ts`, dan `proxy.ts` boleh memanggil Supabase langsung (hanya infrastruktur/identitas). Berlaku hanya untuk tiga berkas itu | Bukan akses data aplikasi |
-| 5 | Proteksi halaman memakai `src/proxy.ts` (bukan `middleware.ts`), ekspor `proxy`. Redirect ke `/login?next=` hanya untuk halaman terproteksi; `/api/**` tidak pernah di-redirect (401) | Konvensi Next.js 16 |
-| 6 | Sumber kebenaran tema adalah `profiles.theme_preference`; localStorage hanya cache | Tema ikut pengguna lintas perangkat |
-| 7 | `avatarUrl`: URL http/https maks 2048 karakter atau `null`; tanpa unggah file | Unggah file ditunda (Bagian 3.2) |
-| 8 | Parameter `?next=` hanya menerima jalur internal (`safeNextPath`) | Mencegah open redirect |
-| 9 | Nama variabel env tetap seperti Bagian 14 | Konsistensi dengan Vercel |
+| 1 | Endpoint `GET /api/health` ditambahkan (publik, tanpa sesi). Berkas `lib/supabase/health.ts` boleh memanggil Supabase langsung | Bukti infrastruktur M0 (koneksi Supabase dan region Vercel). Bukan data aplikasi |
+| 2 | Kelas tambahan M1: `ProfileRepository`, `AuthRepository` (interface), `SupabaseProfileRepository`, `SupabaseAuthRepository`, `AuthService`, `ProfileService` | Registrasi, login, dan profil harus lewat Service dan Repository, konsisten dengan arsitektur berlapis |
+| 3 | Next.js 16 memakai `src/proxy.ts` (pengganti `middleware.ts`); logika sesi ada di `lib/supabase/proxy.ts`. Pengecekan sesi memakai `getClaims()` di semua tempat (proxy, Server Component, Controller) | Konvensi Next.js 16 dan pola resmi `@supabase/ssr` |
+| 4 | `lib/supabase/session.ts` (pembaca sesi untuk Controller) dan `lib/supabase/proxy.ts` memanggil Supabase Auth langsung di luar Repository | Hanya memverifikasi identitas (claims), tidak membaca data aplikasi. **Pengecualian ini disetujui pemilik pada 12 November 2026** |
+| 5 | `POST /api/auth/logout` idempoten: selalu membalas sukses, tidak mewajibkan sesi | Pengguna yang sesinya habis tetap bisa membersihkan cookie |
+| 6 | Dependensi `sonner` (toast) ditambahkan. Konfigurasi Vitest memakai `pool: 'threads'` dan `fileParallelism: false` | Toast diwajibkan US-H2. Konfigurasi test ditambahkan karena kegagalan spawn worker yang dilaporkan agen; belum terbukti terjadi di mesin pemilik |
+| 7 | Sumber kebenaran tema adalah `profiles.theme_preference`; localStorage hanya cache | Tema ikut pengguna lintas perangkat |
+| 8 | `avatarUrl`: URL http/https maks 2048 karakter atau `null`; tanpa unggah file | Unggah file ditunda (Bagian 3.2) |
+| 9 | Parameter `?next=` hanya menerima jalur internal (`safeNextPath`) | Mencegah open redirect |
+| 10 | Nama variabel env tetap seperti Bagian 14 | Konsistensi dengan Vercel |
 
 ### 2.3 Perubahan selama implementasi M2 (disetujui pemilik proyek, 13 November 2026)
 
 | # | Perubahan | Alasan |
 |---|---|---|
-| 1 | Notifikasi `member_added` dan activity log anggota (`member_added`, `member_removed`, `role_changed`) **ditunda ke M5** | Tabel `notifications` dan `activity_logs` baru dikerjakan di M5 |
-| 2 | Workspace Pribadi: boleh diubah nama/deskripsinya, tidak boleh dihapus, tanpa anggota lain; Owner tidak punya tombol Keluar | Konsisten dengan US-B3 dan US-B4 |
-| 3 | `docs/sql/002_m2_workspace_hardening.sql` (dijalankan sekali; `schema.sql` tidak diubah). Setelah 002: 41 policy, 12 trigger, 18 fungsi di schema `public` | Menutup celah pada tabel workspace dan anggota; SQL tambahan selalu lewat berkas bernomor |
-| 4 | Pencarian pengguna via email memakai `SupabaseAdminClient` (Singleton) lewat `UserDirectory`/`SupabaseUserDirectory` (satu kueri ke `profiles`) | Klien admin hanya untuk pencarian ini, tidak untuk melewati RLS |
-| 5 | Izin di UI memakai `PolicyFactory.forRole(myRole)`; Service memakai policy yang sama; RLS lapis ketiga | Bagian 4: tiga tempat yang sama |
-| 6 | Repository melempar `RepositoryError`; Service menangkapnya menjadi `Result` | Pesan mentah Supabase tidak bocor (Bagian 8.2) |
-| 7 | Semua respons API memakai `Cache-Control: no-store` | Data per pengguna tidak boleh di-cache |
+| 1 | Notifikasi `member_added` dan activity log anggota (US-B3, US-E2) **ditunda ke M5**. Di M2 "tambah anggota" hanya menyimpan keanggotaan | `NotificationService` dan `ActivityLogRepository` baru dibuat di M5; skema dan RLS sudah siap |
+| 2 | **Workspace Pribadi boleh diubah nama/deskripsinya, tidak boleh dihapus**, dan tidak boleh punya anggota lain. Owner tidak punya tombol "Keluar"; Owner hanya bisa menghapus workspace grup | PRD sebelumnya tidak menyebutnya; pengguna baru harus selalu punya tempat kerja |
+| 3 | `docs/sql/002_m2_workspace_hardening.sql` (dijalankan sekali; `schema.sql` tidak diubah): `ws_delete` hanya untuk `type = 'group'`; `ws_insert` hanya `type = 'group'`; trigger `guard_workspace_immutable` (`owner_id` dan `type` tetap); trigger `guard_member_immutable` (`workspace_id` dan `user_id` anggota tetap) Setelah 002: 41 policy, 12 trigger, 18 fungsi di schema `public`. | Menutup celah RLS: Admin bisa mengubah `owner_id`/`type`; Owner bisa memindahkan baris anggota ke workspace lain; API bisa membuat Workspace Pribadi tambahan |
+| 4 | Kelas tambahan: `UserDirectory` (interface) + `SupabaseUserDirectory`, `RepositoryError`, `WorkspaceRepository` (interface), `WorkspaceController` (fungsi) | Service tetap bergantung pada interface; pencarian email lewat `SupabaseAdminClient` hanya menjalankan `select id, display_name, email from profiles where email = ?` |
+| 5 | `PermissionPolicy` memuat **seluruh** matriks Bagian 4 (workspace, anggota, board, task, komentar, dokumen, ekspor), bukan hanya workspace. UI memakai `PolicyFactory.forRole(myRole)` (domain murni) | Dipakai ulang M3-M7; hak akses sama di UI, Service, dan RLS |
+| 6 | Alur data repository -> Service memakai entitas (`Workspace`, `WorkspaceMember`); error database dilempar sebagai `RepositoryError`, Service membungkusnya menjadi `Result` (`INTERNAL`/`CONFLICT` untuk kode 23505) | Konsisten dengan Encapsulation dan agar kegagalan infrastruktur tidak tampil sebagai "data kosong" |
+| 7 | `PATCH /api/workspaces/:id`: field yang tidak dikirim tidak diubah; `description` null/kosong mengosongkan deskripsi | Mencegah deskripsi hilang saat hanya mengubah nama |
+| 8 | Penambahan anggota dilakukan dua tahap: insert (`select user_id`), lalu baca ulang lewat `findMember` | Terbukti (log `PGRST116`): insert + embed `profiles` dalam satu perintah gagal karena RLS `profiles_select` belum melihat baris anggota baru |
+| 9 | Semua respons API memakai `Cache-Control: no-store` | Data per pengguna tidak boleh di-cache |
 
 ### 2.4 Perubahan selama implementasi M3 (disetujui pemilik proyek, 13-14 November 2026)
 
