@@ -35,6 +35,7 @@ import { Label } from '@/components/ui/label';
 import { KanbanColumn } from '@/components/kanban/KanbanColumn';
 import { TaskDialog } from '@/components/kanban/TaskDialog';
 import { LabelManager } from '@/components/kanban/LabelManager';
+import { ExportReportButton } from '@/components/kanban/ExportReportButton';
 import { TaskCard } from '@/components/kanban/TaskCard';
 import {
   sortByPosition,
@@ -537,6 +538,8 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <ExportReportButton boardId={boardId} />
+
               {canManageLabels && (
                 <Button
                   variant="outline"
