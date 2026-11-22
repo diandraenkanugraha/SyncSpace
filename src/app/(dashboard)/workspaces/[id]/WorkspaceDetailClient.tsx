@@ -403,6 +403,9 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
                     Hapus
                   </Button>
                 )}
+                <Button asChild variant="outline" size="sm" className="h-10">
+                  <Link href={`/workspaces/${workspaceId}/documents`}>Dokumen</Link>
+                </Button>
               </div>
             </div>
           </CardHeader>
