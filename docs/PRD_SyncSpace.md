@@ -2,7 +2,7 @@
 
 **Collaborative Workspace & Kanban Management System** - *One Space. Every Idea. Every Task.*
 UAS PBO - Kelompok 1, INF 3 A - Ketua/pengembang: Diandra Enka Nugraha
-Dibuat: 8 November 2026, diperbarui 19 November 2026 - Status: **M0-M5 terbukti** (19 November 2026); fitur M6-M8 masih **Rancangan** sampai ada bukti implementasi
+Dibuat: 8 November 2026, diperbarui 21 November 2026 - Status: **M0-M5 dan M7 terbukti** (21 November 2026); fitur M6 dan M8 masih **Rancangan** sampai ada bukti implementasi
 Tenggat: presentasi rencana 10 November 2026 (selesai); **UAS 8 Desember 2026**.
 
 Dokumen ini adalah acuan tunggal untuk membangun aplikasi. Diagram (21 PNG + PlantUML) dan `schema.sql` adalah lampirannya. Jika kode bertentangan dengan dokumen ini, **tanyakan dulu**, jangan diam-diam mengubah.
@@ -153,6 +153,26 @@ SyncSpace menyatukan dokumen, workspace, dan Kanban dalam satu aplikasi web untu
 | 16 | Commit `2d23a35` tidak sengaja menimpa `docs/PRD_SyncSpace.md` dengan teks tambalan (76 baris). PRD penuh dipulihkan di commit `e243d9b` | Pelajaran: tambalan tidak boleh disimpan dengan nama PRD |
 
 M5 mencakup tugas tertunda dari M2 (butir 2.3 nomor 1): activity `member_added`, `member_removed`, `role_changed` dan notifikasi `member_added` kini dibuat di `WorkspaceService`.
+
+### 2.8 Perubahan selama implementasi M7 (disetujui pemilik proyek, 20-21 November 2026)
+| # | Perubahan | Alasan |
+| 1 |	Ekspor laporan memakai pola Strategy: interface ReportExporter (contentType, fileExtension, export(data): string) dengan dua implementasi CsvReportExporter dan TextReportExporter. Exporter murni (tanpa I/O, tanpa akses database). ReportService memilih exporter lewat satu registry EXPORTERS: Record<ReportFormat, ReportExporter>, tanpa if/switch yang tersebar	| Polimorfisme (PRD Bagian 8.1, Class 7); mudah diuji tanpa database |
+| 2 |	ReportData berupa interface data murni (summary: nama board, waktu dibuat, total, selesai, terlambat, persentase; rows: judul, kolom, prioritas, deadline, assignee, label). Nilai kosong ditulis ""; pemformatan tanggal dilakukan Service	| Exporter tidak perlu tahu sumber data |
+| 3 |	ReportService menerima lima interface repository lewat constructor (WorkspaceRepository, BoardRepository, BoardColumnRepository, TaskRepository, LabelRepository). Tidak ada method repository, entitas, atau fake baru. Tidak ada perubahan database |	Dependency Injection; memakai kontrak yang sudah ada |
+| 4 |	Hak akses lewat PolicyFactory.forRole(role).canExportReport() (semua peran anggota: ya). Board tidak ada atau pengguna bukan anggota dibalas NOT_FOUND (404), bukan 403 |	Matriks Bagian 4; tidak membocorkan keberadaan board (sejalan 2.4 butir 8) |
+| 5 |	Kontrak GET /api/boards/:id/report?format=csv|txt: parameter format wajib eksplisit; kosong atau selain csv/txt dibalas 400 VALIDATION_ERROR ("Format harus csv atau txt."). Urutan pemeriksaan: sesi (401), UUID (400), format (400), Service. Sukses = file mentah dengan Content-Type, Content-Disposition: attachment, dan Cache-Control: no-store; galat = JSON standar Bagian 8.2	| Tidak ada format default yang tersembunyi; data per pengguna tidak boleh di-cache |
+| 6 |	CSV: UTF-8 BOM, baris pertama sep=,, pemisah baris CRLF, kutip digandakan, sel berisi koma/kutip/baris baru dibungkus kutip. Sel teks berawalan =, +, -, @, tab, atau CR diberi awalan ' (anti CSV injection). Angka ditulis apa adanya |	Terukur 21 November di Excel nyata (Windows, region Indonesia): tanpa sep=, seluruh isi menumpuk di kolom A karena pemisah daftar Windows adalah ;; dengan sep=, kolom rapi |
+| 7 |	Konsekuensi sep=, (terukur): Excel membaca file ber-sep= sebagai ANSI sehingga karakter non-ASCII (mis. é) tampil rusak saat file diklik dua kali. Diputuskan tetap memakai sep=, karena teks Indonesia hampir seluruhnya ASCII dan kolom yang menumpuk terlihat pada setiap file. Solusi pengguna: impor lewat Data > From Text/CSV dengan UTF-8. TXT tidak terpengaruh	| Keputusan produk pemilik (opsi A) |
+| 8 |	Waktu di file ditulis absolut WIB: YYYY-MM-DD HH:mm WIB (kolom Dibuat dan Deadline), bukan "Hari ini/Besok"	| File dibaca di hari lain; WIB tanpa DST (sejalan 2.4 butir 1) |
+| 9 |	Nama file laporan-<slug>-<yyyy-mm-dd WIB>.<ext>. Slug hanya a-z, 0-9, - (huruf lain dibuang; kosong menjadi board)	| Header Content-Disposition aman dari karakter berbahaya |
+| 10 |	Hitungan: selesai = task di kolom is_done; terlambat = getDeadlineStatus(dueDate, now, isDone) === 'overdue' (task di kolom Done tidak pernah terlambat); persentase = selesai/total x 100 dibulatkan ke bilangan bulat, 0 jika total 0. Urutan baris: kolom menurut posisi, lalu task menurut posisi	| US-I1; konsisten dengan US-F1 (2.7 butir 1) |
+| 11 |	UI: komponen ExportReportButton menampilkan dua tombol "CSV" dan "TXT" (tinggi 40 px) di header board, terlihat oleh semua peran. Unduhan lewat fetch + Blob + anchor sementara; nama berkas dari Content-Disposition lewat fungsi murni parseContentDispositionFilename (hanya filename=, bukan filename*=; menolak nilai berisi / atau \; cadangan laporan.csv/laporan.txt). Selama mengunduh: kedua tombol nonaktif dan tombol aktif bertulis "Mengunduh..."; klik ganda dicegah dengan useRef. Respons non-2xx tidak pernah diunduh; galat hanya pesan tetap Indonesia (401 "Sesi Anda berakhir. Silakan login ulang.", 404 "Board tidak ditemukan.", lainnya "Gagal mengunduh laporan. Silakan coba lagi."), pesan mentah server tidak ditampilkan	| US-I1, US-H2; keamanan pesan galat (AGENTS.md) |
+| 12 |	Pemasangan di BoardClient.tsx minimal (satu impor + satu elemen, di luar kondisional peran). Tidak ada perubahan pada logika drag-and-drop	| Berkas klien besar dengan logika state; risiko regresi M4 |
+| 13 |	Tidak ada perubahan database dan docs/sql/ tidak bertambah. Setelah M7 tetap 41 policy, 18 trigger, 24 fungsi	| M7 hanya membaca data lewat repository yang sudah ada |
+
+Berkas M7: src/lib/exporters/{ReportData,ReportExporter,CsvReportExporter,TextReportExporter}.ts, src/services/ReportService.ts, src/controllers/reportController.ts, src/app/api/boards/[id]/report/route.ts, src/components/kanban/ExportReportButton.tsx, src/lib/utils/downloadFilename.ts; test di tests/unit/exporters/, tests/unit/services/ReportService.test.ts, tests/unit/controllers/reportController.test.ts, tests/unit/utils/downloadFilename.test.ts. Total test 500 di 29 berkas (sebelum M7: 470 di 25).
+
+Bukti M7 (21 November 2026): lint, test, build hijau (keluaran pemilik). Database nyata lewat sesi Playwright: Owner, Admin, Member = 200 untuk CSV dan TXT; non-anggota = 404 (pesan sama dengan board yang tidak ada); tanpa sesi = 401; format salah dan kosong = 400; ID bukan UUID = 400; Content-Type, Content-Disposition, Cache-Control: no-store, BOM EF BB BF, CRLF, escape kutip/koma/baris baru, awalan ', hitungan (total 5, selesai 1, terlambat 1, 20%), assignee dan label terisi benar. UI (Playwright lokal): unduhan CSV dan TXT nyata, nama berkas dari header, toast sukses, status memuat dan penjaga klik ganda (satu request), galat 500/401/404 dan jaringan putus hanya pesan tetap (tanpa unduhan, pesan mentah tidak bocor), tidak ada scroll horizontal di 360 px, kontras AA (Dark: tombol 17,56 dan label 7,66; Light: tombol 19,8 dan label 4,74). Excel nyata: kolom rapi dengan sep=,; é rusak (butir 7). Produksi (push dc5ffa9): deploy ditandai rute berubah dari 404 menjadi 401; tanpa cookie 401 + no-store; Member melihat tombol dan mengunduh CSV dan TXT nyata di domain produksi.
 ---
 
 ## 3. Ruang lingkup
@@ -255,6 +275,7 @@ Sumber kebenaran: `schema.sql` (12 tabel, constraint, trigger, RLS; sudah diuji)
 - `activity_logs` hanya punya policy select dan insert (append-only); insert hanya dengan `actor_id = auth.uid()`.
 - Kolom `profiles.email` sudah tercermin di diagram ERD 1-4 (`docs/diagram/`).
 - - `docs/sql/002_m2_workspace_hardening.sql`, `003_m3_board_task_hardening.sql`, dan `004_m5_kolaborasi_hardening.sql` melengkapi `schema.sql` (perubahan 2.3 butir 3, 2.4 butir 4, 2.7 butir 3). Tidak ada tabel atau kolom berubah, jadi ERD tetap. Setelah 004: 41 policy, 18 trigger, 24 fungsi di schema `public`. M4 tidak mengubah database.
+- M7 tidak mengubah database (tidak ada tabel, kolom, policy, trigger, atau fungsi baru). ERD tetap.
 
 ## 8. Arsitektur kode
 
@@ -289,6 +310,7 @@ tests/ (unit + fakes)
 | Tambahan M3 | `Priority` (enum); `Board`, `BoardColumn`, `TaskCard`, `Label` (entitas); `DomainValidationError`; `BoardRepository`, `BoardColumnRepository`, `TaskRepository`, `LabelRepository` (interface) dan `SupabaseBoardRepository`, `SupabaseBoardColumnRepository`, `SupabaseTaskRepository`, `SupabaseLabelRepository`; `BoardService`, `TaskService`; `boardController.ts`, `taskController.ts`, `labelController.ts` (fungsi) | `domain/`, `repositories/`, `services/`, `controllers/` |
 | Tambahan M4 | `MoveTaskParams`; `TaskRepository.updatePositions`; `TaskService.move` | `services/`, `repositories/` |
 | Tambahan M5 | `Comment`, `Notification`, `ActivityLog` (entitas); `ActivityAction`, `NotificationType` (enum); `CommentRepository`, `NotificationRepository`, `ActivityLogRepository` (interface) dan `SupabaseCommentRepository`, `SupabaseNotificationRepository`, `SupabaseActivityLogRepository`; `CommentService`, `NotificationService`, `ActivityService`; `commentController.ts`, `notificationController.ts`, `activityController.ts` (fungsi); `PermissionPolicy.canEditComment`/`canDeleteComment` | `domain/`, `repositories/`, `services/`, `controllers/` |
+| Tambahan M7 | `ReportData`, `ReportSummary`, `ReportRow` (interface data); `ReportExporter` (interface), `CsvReportExporter`, `TextReportExporter`; `ReportService` (ReportFormat, ReportFile); `reportController.ts` (fungsi exportReport, reportFormatSchema); `ExportReportButton` (komponen); `parseContentDispositionFilename` (fungsi murni) | `lib/exporters/`, `services/`, `controllers/`, `components/kanban/`, `lib/utils/` |
 
 Catatan: `lib/utils/position.ts`, `lib/utils/deadline.ts`, dan `lib/utils/kanban.ts` berisi fungsi murni yang diuji Vitest.
 
@@ -386,8 +408,8 @@ Halaman Kalender, About, dan Terima Undangan **tidak dibuat**.
 | **M3 Board dan Task** | US-D1..D3, D5, tampilan board | CRUD board/kolom/task jalan | Terbukti (14 Nov) |
 | **M4 Drag-and-drop** | US-D4, fungsi posisi + tes | Posisi tersimpan setelah refresh, rollback saat gagal | Terbukti (15 Nov) |
 | **M5 Kolaborasi dan Deadline** | US-E1..E3, F1, ditambah tugas tertunda M2 (notifikasi `member_added`, activity log anggota) | Komentar, log, notifikasi, indikator benar | Terbukti (19 Nov) |
-| **M6 Dokumen, Cari, Analytics** | US-C1..C2, G1..G2, Dashboard | Filter gabungan dan statistik benar | Belum |
-| **M7 Ekspor laporan** | US-I1 + unit test exporter | CSV terbuka benar di Excel; error ditangani | **Berikutnya** |
+| **M6 Dokumen, Cari, Analytics** | US-C1..C2, G1..G2, Dashboard | Filter gabungan dan statistik benar | 
+| **M7 Ekspor laporan** | US-I1 + unit test exporter | CSV terbuka benar di Excel; error ditangani | Terbukti (21 Nov; catatan Excel di 2.8 butir 6-7) |
 | **M8 Penyempurnaan** | UI mengikuti referensi, responsif, skeleton, toast, bug, uji penuh, deploy final | Semua TC lulus, dokumen laporan terisi | Belum |
 
 **Templat prompt untuk OpenCode (per milestone):**
@@ -480,3 +502,31 @@ Halaman Kalender, About, dan Terima Undangan **tidak dibuat**.
 - Label uji dan lima akun uji (lihat Konteks Bagian 8). Putuskan pembersihan sebelum demo.
 
 **Diagram:** Diagram Class 5 belum memuat kelas M5 (daftar di 2.7 butir 13).
+
+### 16.6 Utang teknis dan butir terbuka dari M7
+
+**Keterbatasan (catat di laporan Bab 5.2):**
+- Excel membaca CSV ber`-sep=`, sebagai ANSI: karakter non-ASCII (mis. `é`) rusak jika file diklik dua kali. Solusi: Data > From Text/CSV, pilih UTF-8. Google Sheets menampilkan baris `sep=`, sebagai baris biasa. TXT tidak terpengaruh (2.8 butir 7).
+- Awalan `'` anti CSV injection terlihat di Excel (sel `=1+1` tampil `'=1+1`). Kompromi standar yang disengaja.
+- TXT: judul task yang berisi baris baru memecah tata letak daftar (CSV aman karena dibungkus kutip).
+- Laporan disusun dari beberapa kueri berurutan (board, anggota, kolom, task, label, daftar anggota) tanpa transaksi; bila data berubah di tengah, laporan bisa sedikit tidak konsisten.
+- Service memuat semua task board tanpa paginasi (cukup untuk data demo sekitar 100 task).
+- Persentase dibulatkan ke bilangan bulat.
+- Toast sukses/galat tampil di atas tengah layar dan menutupi tombol Ekspor selama beberapa detik.
+
+**Kode yang perlu dirapikan (M8 atau sesi perapian):**
+- Fungsi `wibDateTime` (format `YYYY-MM-DD HH:mm WIB`) ada di tiga berkas (`ReportService`, `CsvReportExporter`, `TextReportExporter`); jadikan satu fungsi di `lib/utils/deadline.ts`.
+- Pesan `NOT_FOUND` di `ReportService` ada dua ("Board tidak ditemukan." dan "Anda bukan anggota workspace ini."). Jalur kedua praktis tidak tercapai karena RLS sudah menyembunyikan board dari non-anggota; seragamkan agar pesan tidak membedakan.
+
+**Belum terbukti:**
+- Tombol Ekspor di UI peran Admin (backend Admin terbukti 200; UI Owner dan Member terbukti).
+- Unduhan di Firefox, Safari, dan perangkat sentuh nyata.
+- CSV di Excel Mac, LibreOffice, dan Excel dengan region lain.
+- Perilaku unduhan saat `revokeObjectURL` ditunda 1000 ms pada koneksi sangat lambat (kode ditinjau, tidak diuji).
+
+**Data uji di database bersama:**
+- Board uji M7 dan labelnya sudah dihapus (terbukti), kecuali label `b497d0c9-4896-4654-beba-adf7d809e06d` dari uji pertama yang penghapusannya belum terkonfirmasi; periksa dengan `DELETE` `/api/labels/<id>` (200 = ada lalu terhapus, 404 = sudah tiada).
+- Baris `activity_logs` dari pembuatan dan penghapusan board/task uji tetap ada (append-only).
+- Board "Uji M3", label uji lama, dan lima akun uji (lihat Konteks Bagian 8) masih ada. Putuskan pembersihan sebelum demo.
+
+**Diagram:** Class Diagram akhir wajib memuat `ReportExporter` (interface) dengan `CsvReportExporter` dan `TextReportExporter`, serta `ReportService` dan `ReportData` (kelas inti, 2.6 butir 1).
