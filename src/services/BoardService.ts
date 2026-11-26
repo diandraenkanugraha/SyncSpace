@@ -18,11 +18,29 @@ import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { DomainValidationError } from '@/domain/DomainValidationError';
 import { RepositoryError } from '@/repositories/RepositoryError';
 import { positionAtEnd } from '@/lib/utils/position';
+import { filterTasks, type TaskFilter } from '@/lib/utils/taskFilter';
 import { ok, fail, type Result } from '@/lib/result';
 
 /** Task untuk daftar board: entitas + label + nama assignee. */
 export interface TaskListItem {
   task: TaskCard;
+  labelIds: string[];
+  assignee: { id: string; displayName: string } | null;
+}
+
+/** Bentuk balikan task pada pencarian/filter (sama dengan task di GET /api/boards/[id]). */
+export interface BoardTaskItem {
+  id: string;
+  columnId: string;
+  assigneeId: string | null;
+  createdBy: string;
+  title: string;
+  description: string | null;
+  priority: string;
+  dueDate: string | null;
+  position: number;
+  createdAt: string;
+  updatedAt: string;
   labelIds: string[];
   assignee: { id: string; displayName: string } | null;
 }
@@ -174,6 +192,58 @@ export class BoardService {
         columns: columns.map((column) => ({ column, tasks: byColumn.get(column.id) ?? [] })),
         labels,
       });
+    } catch (error) {
+      return this.handleCatch(error);
+    }
+  }
+
+  /**
+   * Daftar task terfilter pada suatu board (US-G1).
+   * Memakai ulang jalur pemuatan get(); hak akses identik (semua anggota).
+   * Non-anggota atau board tidak ada -> NOT_FOUND dengan pesan identik.
+   */
+  async listTasks(
+    userId: string,
+    boardId: string,
+    filter: TaskFilter,
+    now: Date,
+  ): Promise<Result<BoardTaskItem[]>> {
+    try {
+      const detailResult = await this.get(userId, boardId);
+      if (!detailResult.ok) {
+        if (detailResult.error.code === 'NOT_FOUND') {
+          return fail('NOT_FOUND', 'Board tidak ditemukan.');
+        }
+        return detailResult;
+      }
+
+      const detail = detailResult.data;
+      const doneColumnIds = new Set(
+        detail.columns.filter((c) => c.column.isDone).map((c) => c.column.id),
+      );
+
+      const allTasks: BoardTaskItem[] = [];
+      for (const col of detail.columns) {
+        for (const item of col.tasks) {
+          allTasks.push({
+            id: item.task.id,
+            columnId: item.task.columnId,
+            assigneeId: item.task.assigneeId,
+            createdBy: item.task.createdBy,
+            title: item.task.title,
+            description: item.task.description,
+            priority: item.task.priority,
+            dueDate: item.task.dueDate,
+            position: item.task.position,
+            createdAt: item.task.createdAt,
+            updatedAt: item.task.updatedAt,
+            labelIds: item.labelIds,
+            assignee: item.assignee,
+          });
+        }
+      }
+
+      return ok(filterTasks(allTasks, filter, doneColumnIds, now));
     } catch (error) {
       return this.handleCatch(error);
     }
