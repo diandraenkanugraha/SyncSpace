@@ -37,6 +37,7 @@ import { TaskDialog } from '@/components/kanban/TaskDialog';
 import { LabelManager } from '@/components/kanban/LabelManager';
 import { ExportReportButton } from '@/components/kanban/ExportReportButton';
 import { TaskCard } from '@/components/kanban/TaskCard';
+import { TaskFilterBar } from '@/components/kanban/TaskFilterBar';
 import {
   sortByPosition,
   applyMove,
@@ -44,6 +45,8 @@ import {
   isBelowMidpoint,
   type KanbanColumnLocal,
 } from '@/lib/utils/kanban';
+import { filterTasks, type TaskFilter } from '@/lib/utils/taskFilter';
+import { EMPTY_TASK_FILTER, isTaskFilterActive } from '@/lib/utils/taskFilterUi';
 import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { MemberRole } from '@/domain/enums/MemberRole';
 import {
@@ -158,6 +161,9 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
   const isMovingRef = useRef<boolean>(false);
   const [activeId, setActiveId] = useState<string | null>(null);
 
+  // M6 fase B: filter tampilan di state komponen (bukan sumber kebenaran data)
+  const [filter, setFilter] = useState<TaskFilter>(EMPTY_TASK_FILTER);
+
   // Sinkronkan localColumns saat boardData berubah (refresh)
   // Gunakan ref untuk menghindari setState di effect pada mount awal
   const initializedRef = useRef(false);
@@ -226,6 +232,29 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
       tasks: col.tasks ? sortByPosition(col.tasks) : [],
     }));
   }, [boardData, localColumns]);
+
+  // M6 fase B: tampilan tersaring DITURUNKAN dari sortedColumns; state sumber tidak diubah.
+  const hasActiveFilter = isTaskFilterActive(filter);
+  const doneColumnIds = useMemo(
+    () => new Set(sortedColumns.filter((col) => col.isDone).map((col) => col.id)),
+    [sortedColumns],
+  );
+  const filteredColumns = useMemo(() => {
+    // "Sekarang" dihitung ulang tiap filter/data berubah agar overdue/soon akurat.
+    const now = new Date();
+    return sortedColumns.map((col) => ({
+      ...col,
+      tasks: filterTasks(col.tasks ?? [], filter, doneColumnIds, now),
+    }));
+  }, [sortedColumns, filter, doneColumnIds]);
+  const filteredTaskCount = filteredColumns.reduce(
+    (total, col) => total + (col.tasks?.length ?? 0),
+    0,
+  );
+  const totalTaskCount = sortedColumns.reduce(
+    (total, col) => total + (col.tasks?.length ?? 0),
+    0,
+  );
 
   // Active task untuk DragOverlay
   const activeTask = useMemo(() => {
@@ -565,8 +594,40 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
             </div>
           </div>
 
+          {/* Filter Task (M6 fase B) */}
+          <TaskFilterBar
+            filter={filter}
+            onChange={setFilter}
+            columns={sortedColumns}
+            labels={boardData.labels}
+            members={members}
+            resultCount={filteredTaskCount}
+            totalCount={totalTaskCount}
+          />
+
+          {hasActiveFilter && (
+            <p className="text-xs text-muted-foreground" role="status">
+              Urutan tidak dapat diubah saat filter aktif. Reset filter untuk memindahkan task.
+            </p>
+          )}
+
           {/* Kanban Board Container (Scroll Horizontal, min 360 px) */}
           <div className="flex-1 overflow-x-auto pb-6 pt-1">
+            {hasActiveFilter && filteredTaskCount === 0 && (
+              <div className="mb-3 rounded-lg border border-dashed border-border p-4 text-center">
+                <p className="text-sm text-muted-foreground">
+                  Tidak ada task yang cocok dengan filter.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 h-10"
+                  onClick={() => setFilter(EMPTY_TASK_FILTER)}
+                >
+                  Reset filter
+                </Button>
+              </div>
+            )}
             {sortedColumns.length === 0 ? (
               <Card className="p-8 text-center max-w-md mx-auto my-8">
                 <p className="text-sm text-muted-foreground">Papan board ini belum memiliki kolom.</p>
@@ -583,11 +644,12 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
               </Card>
             ) : (
               <div className="flex items-start gap-4 min-w-[360px] pb-2">
-                {sortedColumns.map((col) => (
+                {filteredColumns.map((col) => (
                   <KanbanColumn
                     key={col.id}
                     column={col}
                     tasks={col.tasks ?? []}
+                    dragDisabled={hasActiveFilter}
                     labels={boardData.labels}
                     canManageBoard={canManageBoard}
                     onAddTask={handleOpenCreateTask}

@@ -17,6 +17,7 @@ interface SortableTaskCardProps {
   task: TaskResponseData;
   labels: readonly LabelResponseData[];
   isDone: boolean;
+  dragDisabled?: boolean;
   onClick: () => void;
   'data-dnd-kit-sortable-id': string;
 }
@@ -25,6 +26,7 @@ export function SortableTaskCard({
   task,
   labels,
   isDone,
+  dragDisabled = false,
   onClick,
   'data-dnd-kit-sortable-id': sortableId,
 }: SortableTaskCardProps) {
@@ -36,7 +38,7 @@ export function SortableTaskCard({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: sortableId });
+  } = useSortable({ id: sortableId, disabled: dragDisabled });
 
   const style = {
     transform: CSS.Transform.toString(transform),

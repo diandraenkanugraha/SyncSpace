@@ -40,6 +40,7 @@ interface KanbanColumnProps {
   tasks: readonly TaskResponseData[];
   labels: readonly LabelResponseData[];
   canManageBoard: boolean;
+  dragDisabled?: boolean;
   onAddTask: (columnId: string) => void;
   onSelectTask: (task: TaskResponseData) => void;
   onRefresh: () => void;
@@ -50,6 +51,7 @@ export function KanbanColumn({
   tasks,
   labels,
   canManageBoard,
+  dragDisabled = false,
   onAddTask,
   onSelectTask,
   onRefresh,
@@ -195,6 +197,7 @@ export function KanbanColumn({
                 task={task}
                 labels={labels}
                 isDone={column.isDone}
+                dragDisabled={dragDisabled}
                 onClick={() => onSelectTask(task)}
                 data-dnd-kit-sortable-id={task.id}
               />
