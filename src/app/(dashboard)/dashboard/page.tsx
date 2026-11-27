@@ -13,6 +13,7 @@ import { SupabaseProfileRepository } from '@/repositories/supabase/SupabaseProfi
 import { createClient } from '@/lib/supabase/server';
 import { ThemeSync } from '@/components/providers/ThemeSync';
 import { LogoutButton } from '@/components/layout/LogoutButton';
+import { DashboardOverview } from '@/components/analytics/DashboardOverview';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 // Selalu render per request: konten terproteksi tidak boleh masuk cache.
@@ -54,6 +55,9 @@ export default async function DashboardPage() {
             </div>
           </CardContent>
         </Card>
+        <div className="mt-6">
+          <DashboardOverview />
+        </div>
       </div>
     </main>
   );

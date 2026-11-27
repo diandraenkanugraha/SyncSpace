@@ -45,6 +45,7 @@ import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { MemberRole } from '@/domain/enums/MemberRole';
 import { BoardList } from '@/components/kanban/BoardList';
 import { ActivityFeed } from '@/components/collaboration/ActivityFeed';
+import { WorkspaceAnalyticsPanel } from '@/components/analytics/WorkspaceAnalyticsPanel';
 import type { WorkspaceResponseData, MemberResponseData } from '@/controllers/workspaceController';
 
 interface WorkspaceDetailClientProps {
@@ -417,6 +418,9 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
           canManageBoard={Boolean(policy?.canManageBoard())}
           canManageLabels={Boolean(policy?.canManageLabels())}
         />
+
+        {/* Analytics workspace (M6, US-G2) */}
+        <WorkspaceAnalyticsPanel workspaceId={workspaceId} />
 
         {/* Daftar Anggota */}
         <Card>
