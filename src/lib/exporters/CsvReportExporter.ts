@@ -6,7 +6,7 @@
 
 import type { ReportData } from '@/lib/exporters/ReportData';
 import type { ReportExporter } from '@/lib/exporters/ReportExporter';
-import { splitWib } from '@/lib/utils/deadline';
+import { wibDateTime } from '@/lib/utils/deadline';
 
 const BOM = '\uFEFF';
 const CRLF = '\r\n';
@@ -21,12 +21,6 @@ function escapeCell(value: string | number): string {
   const guarded = FORMULA_PREFIX.test(value) ? `'${value}` : value;
   if (!NEEDS_QUOTE.test(guarded)) return guarded;
   return `"${guarded.replace(/"/g, '""')}"`;
-}
-
-/** Ubah waktu ISO menjadi teks absolut WIB: "YYYY-MM-DD HH:mm WIB". */
-function wibDateTime(iso: string): string {
-  const { date, time } = splitWib(iso);
-  return `${date} ${time} WIB`;
 }
 
 export class CsvReportExporter implements ReportExporter {

@@ -16,7 +16,7 @@ import { CsvReportExporter } from '@/lib/exporters/CsvReportExporter';
 import { TextReportExporter } from '@/lib/exporters/TextReportExporter';
 import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { RepositoryError } from '@/repositories/RepositoryError';
-import { getDeadlineStatus, splitWib } from '@/lib/utils/deadline';
+import { getDeadlineStatus, splitWib, wibDateTime } from '@/lib/utils/deadline';
 import { ok, fail, type Result } from '@/lib/result';
 
 export type ReportFormat = 'csv' | 'txt';
@@ -40,12 +40,6 @@ function slugify(name: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   return slug || 'board';
-}
-
-/** Deadline absolut WIB: "YYYY-MM-DD HH:mm WIB". */
-function formatWibDateTime(iso: string): string {
-  const { date, time } = splitWib(iso);
-  return `${date} ${time} WIB`;
 }
 
 export class ReportService {
@@ -77,7 +71,7 @@ export class ReportService {
       if (!board) return fail('NOT_FOUND', 'Board tidak ditemukan.');
 
       const member = await this.workspaceRepository.findMember(board.workspaceId, userId);
-      if (!member) return fail('NOT_FOUND', 'Anda bukan anggota workspace ini.');
+      if (!member) return fail('NOT_FOUND', 'Board tidak ditemukan.');
 
       const policy = PolicyFactory.forRole(member.role);
       if (!policy.canExportReport()) {
@@ -121,7 +115,7 @@ export class ReportService {
             title: task.title,
             columnName: column.name,
             priority: task.priority,
-            deadline: task.dueDate ? formatWibDateTime(task.dueDate) : '',
+            deadline: task.dueDate ? wibDateTime(task.dueDate) : '',
             assignee: task.assigneeId ? memberNameById.get(task.assigneeId) ?? '' : '',
             labels: labelNames.join(', '),
           });

@@ -8,6 +8,7 @@ import { positionAtEnd } from '@/lib/utils/position';
 import {
   toWibIso,
   splitWib,
+  wibDateTime,
   formatDeadline,
   getDeadlineStatus,
   SOON_THRESHOLD_HOURS,
@@ -54,6 +55,20 @@ describe('splitWib', () => {
 
   it('kasus tepi: 17.00 UTC = tengah malam berikutnya WIB (pergantian hari)', () => {
     expect(splitWib('2026-11-20T17:00:00Z')).toEqual({ date: '2026-11-21', time: '00:00' });
+  });
+});
+
+describe('wibDateTime', () => {
+  it('format "YYYY-MM-DD HH:mm WIB" dari ISO Z', () => {
+    expect(wibDateTime('2026-11-20T16:59:00Z')).toBe('2026-11-20 23:59 WIB');
+  });
+
+  it('input ber-offset +07:00 menghasilkan teks yang sama', () => {
+    expect(wibDateTime('2026-11-20T23:59:00+07:00')).toBe('2026-11-20 23:59 WIB');
+  });
+
+  it('kasus tepi: 17.00 UTC = tengah malam berikutnya WIB', () => {
+    expect(wibDateTime('2026-11-20T17:00:00Z')).toBe('2026-11-21 00:00 WIB');
   });
 });
 

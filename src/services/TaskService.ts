@@ -334,7 +334,7 @@ export class TaskService {
 
       // Kolom tujuan harus workspace yg sama dengan task (trigger DB guard_task_immutable cadangan)
       if (targetColumn.boardId !== board.id) {
-        return fail('VALIDATION_ERROR', 'Kolom tujuan bukan milik workspace yang sama.');
+        return fail('VALIDATION_ERROR', 'Kolom tujuan bukan milik board yang sama.');
       }
 
       // Jika pindah ke kolom yg sama dgn index yg sama -> idempoten, baca ulang & return

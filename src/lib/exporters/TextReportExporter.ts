@@ -6,12 +6,7 @@
 
 import type { ReportData } from '@/lib/exporters/ReportData';
 import type { ReportExporter } from '@/lib/exporters/ReportExporter';
-import { splitWib } from '@/lib/utils/deadline';
-
-function wibDateTime(iso: string): string {
-  const { date, time } = splitWib(iso);
-  return `${date} ${time} WIB`;
-}
+import { wibDateTime } from '@/lib/utils/deadline';
 
 function orDash(value: string): string {
   return value === '' ? '-' : value;

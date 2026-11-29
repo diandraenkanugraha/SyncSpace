@@ -465,7 +465,7 @@ describe('TaskService.move()', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.error.code).toBe('VALIDATION_ERROR');
-      expect(result.error.message).toBe('Kolom tujuan bukan milik workspace yang sama.');
+      expect(result.error.message).toBe('Kolom tujuan bukan milik board yang sama.');
     }
   });
 

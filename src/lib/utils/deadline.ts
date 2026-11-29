@@ -57,6 +57,12 @@ export function splitWib(iso: string): { date: string; time: string } {
   return { date: `${w.year}-${mm}-${dd}`, time: `${hh}:${mi}` };
 }
 
+/** Waktu absolut WIB untuk laporan: "YYYY-MM-DD HH:mm WIB". */
+export function wibDateTime(iso: string): string {
+  const { date, time } = splitWib(iso);
+  return `${date} ${time} WIB`;
+}
+
 /**
  * Format deadline untuk kartu task (PRD FR-17):
  * "Hari ini, 23.59" / "Besok, 23.59" / "20 Nov 2026, 23.59".
