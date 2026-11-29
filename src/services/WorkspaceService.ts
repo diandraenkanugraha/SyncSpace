@@ -16,6 +16,7 @@ import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { MemberRole } from '@/domain/enums/MemberRole';
 import { ActivityAction } from '@/domain/enums/ActivityAction';
 import { RepositoryError } from '@/repositories/RepositoryError';
+import { DomainValidationError } from '@/domain/DomainValidationError';
 import { ActivityService } from '@/services/ActivityService';
 import { NotificationService } from '@/services/NotificationService';
 import { ok, fail, type Result } from '@/lib/result';
@@ -49,12 +50,7 @@ export class WorkspaceService {
   }
 
   private handleCatch(error: unknown): Result<never> {
-    // Entitas Workspace melempar Error polos (bukan DomainValidationError),
-    // jadi pesan validasi dikenali dari teksnya.
-    if (error instanceof Error && error.message.includes('1-60 karakter')) {
-      return fail('VALIDATION_ERROR', error.message);
-    }
-    if (error instanceof Error && error.message.includes('maksimal 500')) {
+    if (error instanceof DomainValidationError) {
       return fail('VALIDATION_ERROR', error.message);
     }
     if (error instanceof RepositoryError) {

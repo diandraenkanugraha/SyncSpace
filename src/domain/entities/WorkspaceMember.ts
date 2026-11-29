@@ -4,6 +4,7 @@
  */
 
 import { MemberRole, parseMemberRole } from '@/domain/enums/MemberRole';
+import { DomainValidationError } from '@/domain/DomainValidationError';
 
 /** Data mentah anggota dari database (baris tabel workspace_members + join profiles). */
 export interface WorkspaceMemberRecord {
@@ -50,9 +51,9 @@ export class WorkspaceMember {
     const trimmedEmail = email.trim().toLowerCase();
     const roleParsed = parseMemberRole(role) ?? MemberRole.Member;
 
-    if (!trimmedUserId) throw new Error('ID pengguna tidak boleh kosong.');
-    if (!trimmedDisplayName) throw new Error('Nama tampilan tidak boleh kosong.');
-    if (!isValidEmail(trimmedEmail)) throw new Error('Email tidak valid.');
+    if (!trimmedUserId) throw new DomainValidationError('ID pengguna tidak boleh kosong.');
+    if (!trimmedDisplayName) throw new DomainValidationError('Nama tampilan tidak boleh kosong.');
+    if (!isValidEmail(trimmedEmail)) throw new DomainValidationError('Email tidak valid.');
 
     this._userId = trimmedUserId;
     this._displayName = trimmedDisplayName;
@@ -70,7 +71,7 @@ export class WorkspaceMember {
   /** Ubah peran; melempar error jika mencoba mengubah ke Owner (tidak diizinkan). */
   changeRole(newRole: MemberRole): void {
     if (newRole === ROLE_OWNER)
-      throw new Error('Peran Owner tidak dapat diberikan lewat perubahan peran.');
+      throw new DomainValidationError('Peran Owner tidak dapat diberikan lewat perubahan peran.');
     this._role = newRole;
   }
 

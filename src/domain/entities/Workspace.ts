@@ -4,6 +4,7 @@
  */
 
 import { WorkspaceType, parseWorkspaceType } from '@/domain/enums/WorkspaceType';
+import { DomainValidationError } from '@/domain/DomainValidationError';
 
 /** Data mentah workspace dari database (baris tabel workspaces). */
 export interface WorkspaceRecord {
@@ -61,12 +62,12 @@ export class Workspace {
     const trimmedDescription = description?.trim() ?? null;
     const typeParsed = parseWorkspaceType(type) ?? WorkspaceType.Group;
 
-    if (!trimmedId) throw new Error('ID workspace tidak boleh kosong.');
-    if (!trimmedOwnerId) throw new Error('ID owner tidak boleh kosong.');
+    if (!trimmedId) throw new DomainValidationError('ID workspace tidak boleh kosong.');
+    if (!trimmedOwnerId) throw new DomainValidationError('ID owner tidak boleh kosong.');
     if (trimmedName.length < NAME_MIN || trimmedName.length > NAME_MAX)
-      throw new Error('Nama workspace harus 1-60 karakter.');
+      throw new DomainValidationError('Nama workspace harus 1-60 karakter.');
     if (trimmedDescription !== null && trimmedDescription.length > DESCRIPTION_MAX)
-      throw new Error('Deskripsi workspace maksimal 500 karakter.');
+      throw new DomainValidationError('Deskripsi workspace maksimal 500 karakter.');
 
     this._id = trimmedId;
     this._ownerId = trimmedOwnerId;
@@ -89,7 +90,7 @@ export class Workspace {
   rename(newName: string): void {
     const trimmed = newName.trim();
     if (trimmed.length < NAME_MIN || trimmed.length > NAME_MAX)
-      throw new Error('Nama workspace harus 1-60 karakter.');
+      throw new DomainValidationError('Nama workspace harus 1-60 karakter.');
     this._name = trimmed;
   }
 
@@ -97,7 +98,7 @@ export class Workspace {
   changeDescription(newDescription: string | null): void {
     const trimmed = newDescription?.trim() ?? null;
     if (trimmed !== null && trimmed.length > DESCRIPTION_MAX)
-      throw new Error('Deskripsi workspace maksimal 500 karakter.');
+      throw new DomainValidationError('Deskripsi workspace maksimal 500 karakter.');
     this._description = trimmed;
   }
 
