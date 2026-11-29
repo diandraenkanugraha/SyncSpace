@@ -44,5 +44,35 @@ describe('safeNextPath', () => {
     it('menolak string kosong', () => {
       expect(safeNextPath('')).toBe('/dashboard');
     });
+
+    it('menolak "//host"', () => {
+      expect(safeNextPath('//host')).toBe('/dashboard');
+    });
+
+    it('menolak "/\\host" (backslash)', () => {
+      expect(safeNextPath('/\\host')).toBe('/dashboard');
+    });
+
+    it('menolak backslash di tengah path', () => {
+      expect(safeNextPath('/dash\\board')).toBe('/dashboard');
+    });
+
+    it('menolak "javascript:"', () => {
+      expect(safeNextPath('javascript:alert(1)')).toBe('/dashboard');
+    });
+
+    it('menolak jalur dengan spasi di awal', () => {
+      expect(safeNextPath(' /dashboard')).toBe('/dashboard');
+    });
+
+    it.each([
+      ['tab', '/dash\tboard'],
+      ['newline', '/dash\nboard'],
+      ['carriage return', '/dash\rboard'],
+      ['NUL', '/dash\0board'],
+      ['DEL', '/dash\u007Fboard'],
+    ])('menolak karakter kontrol %s', (_label, input) => {
+      expect(safeNextPath(input)).toBe('/dashboard');
+    });
   });
 });
