@@ -1,7 +1,8 @@
 /**
  * Form settings (M1, klien): ubah nama tampilan dan pilih tema.
- * Alur tema: setTheme() (next-themes) lalu PATCH /api/profile; jika PATCH
- * gagal, tampilkan toast error. localStorage next-themes hanya cache —
+ * Alur tema: PATCH /api/profile dulu; hanya jika sukses setTheme() diterapkan
+ * dan nilai disimpan sebagai savedTheme. Jika gagal, Select kembali ke
+ * savedTheme tanpa mengubah tema. localStorage next-themes hanya cache —
  * sumber kebenaran tetap profiles.theme_preference di database.
  */
 
@@ -38,6 +39,7 @@ export function SettingsForm({ initialDisplayName, initialTheme }: SettingsFormP
   const { setTheme } = useTheme();
   const [displayName, setDisplayName] = useState(initialDisplayName);
   const [selectedTheme, setSelectedTheme] = useState(initialTheme);
+  const [savedTheme, setSavedTheme] = useState(initialTheme);
   const [savingName, setSavingName] = useState(false);
   const [savingTheme, setSavingTheme] = useState(false);
 
@@ -87,25 +89,22 @@ export function SettingsForm({ initialDisplayName, initialTheme }: SettingsFormP
   async function handleThemeChange(value: string) {
     if (value === selectedTheme) return;
 
-    // Terapkan di klien dulu (tampilan), lalu simpan ke database.
-    setSelectedTheme(value);
-    setTheme(value as 'light' | 'dark' | 'system');
-
+    // Simpan dulu; tampilan baru diterapkan hanya setelah PATCH sukses.
     setSavingTheme(true);
     try {
       const success = await patchProfile({ themePreference: value });
       if (success) {
+        setSelectedTheme(value);
+        setSavedTheme(value);
+        setTheme(value as 'light' | 'dark' | 'system');
         toast.success('Preferensi tema berhasil disimpan.');
       } else {
-        // Gagal simpan: kembalikan pilihan ke nilai semula (database tetap
-        // sumber kebenaran; localStorage hanya cache).
-        setSelectedTheme(initialTheme);
-        setTheme(initialTheme as 'light' | 'dark' | 'system');
+        // Gagal simpan: kembalikan ke tema yang benar-benar tersimpan.
+        setSelectedTheme(savedTheme);
       }
     } catch {
       toast.error('Terjadi kesalahan jaringan. Silakan coba lagi.');
-      setSelectedTheme(initialTheme);
-      setTheme(initialTheme as 'light' | 'dark' | 'system');
+      setSelectedTheme(savedTheme);
     } finally {
       setSavingTheme(false);
     }

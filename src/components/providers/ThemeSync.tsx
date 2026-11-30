@@ -8,17 +8,21 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTheme } from 'next-themes';
 
 export function ThemeSync({ themePreference }: { themePreference: string }) {
   const { theme, setTheme, resolvedTheme } = useTheme();
+  const syncedPreference = useRef<string | null>(null);
 
   useEffect(() => {
     // resolvedTheme 'system'/'light'/'dark' muncul setelah mount (SSR aman).
     if (!resolvedTheme) return;
-    if (theme === themePreference) return;
-    setTheme(themePreference);
+    // Sinkronkan hanya saat nilai profil berubah; setTheme() lokal setelah
+    // Simpan tidak boleh dibalikkan oleh prop server yang masih lama.
+    if (syncedPreference.current === themePreference) return;
+    syncedPreference.current = themePreference;
+    if (theme !== themePreference) setTheme(themePreference);
   }, [themePreference, theme, setTheme, resolvedTheme]);
 
   return null;
