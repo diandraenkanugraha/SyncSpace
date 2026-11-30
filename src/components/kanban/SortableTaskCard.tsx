@@ -6,7 +6,6 @@
 
 'use client';
 
-import { useRef } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { TaskCard } from '@/components/kanban/TaskCard';
@@ -30,7 +29,6 @@ export function SortableTaskCard({
   onClick,
   'data-dnd-kit-sortable-id': sortableId,
 }: SortableTaskCardProps) {
-  const cardRef = useRef<HTMLDivElement>(null);
   const {
     attributes,
     listeners,
@@ -48,15 +46,9 @@ export function SortableTaskCard({
     minHeight: '40px',
   };
 
-  // Gabungkan ref dari useSortable dengan ref lokal untuk DragOverlay
-  const combinedRef = (node: HTMLDivElement | null) => {
-    setNodeRef(node);
-    cardRef.current = node;
-  };
-
   return (
     <div
-      ref={combinedRef}
+      ref={setNodeRef}
       style={style}
       {...attributes}
       {...listeners}

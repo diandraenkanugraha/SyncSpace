@@ -39,7 +39,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { PolicyFactory } from '@/domain/factories/PolicyFactory';
-import { MemberRole } from '@/domain/enums/MemberRole';
+import { MemberRole, parseMemberRole } from '@/domain/enums/MemberRole';
 import { formatRelativeTime } from '@/lib/utils/time';
 import {
   documentErrorMessage,
@@ -163,7 +163,7 @@ export function DocumentEditor({
     : {};
   const hasChanges = Object.keys(changes).length > 0;
 
-  const policy = myRole ? PolicyFactory.forRole(myRole as MemberRole) : null;
+  const policy = PolicyFactory.forRole(parseMemberRole(myRole) ?? MemberRole.Member);
   const canDelete =
     doc && policy ? policy.canDeleteDocument(doc.createdBy === currentUserId) : false;
 
