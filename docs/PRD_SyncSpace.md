@@ -2,7 +2,7 @@
 
 **Collaborative Workspace & Kanban Management System** - *One Space. Every Idea. Every Task.*
 UAS PBO - Kelompok 1, INF 3 A - Ketua/pengembang: Diandra Enka Nugraha
-Dibuat: 8 November 2026, diperbarui 27 November 2026 - Status: **M0-M7 terbukti** (27 November 2026); fitur M8 masih **Rancangan** sampai ada bukti implementasi
+Dibuat: 8 November 2026, diperbarui 1 Desember 2026 - Status: **M0-M7 terbukti, kode beku di commit `1cf7308`** (1 Desember 2026); fitur M8 masih **Rancangan** sampai ada bukti implementasi
 Tenggat: presentasi rencana 10 November 2026 (selesai); **UAS 8 Desember 2026**.
 
 Dokumen ini adalah acuan tunggal untuk membangun aplikasi. Diagram (21 PNG + PlantUML) dan `schema.sql` adalah lampirannya. Jika kode bertentangan dengan dokumen ini, **tanyakan dulu**, jangan diam-diam mengubah.
@@ -223,6 +223,34 @@ M6 dikerjakan dalam tiga fase (A Dokumen, B Cari/filter task, C Analytics dan Da
 - Filter task: API sebagai Owner (setiap kriteria, kombinasi, hasil kosong, 400 untuk nilai tidak valid, 404 board tidak ada, `no-store`, bentuk dan nilai task identik dengan `GET /api/boards/:id`), Member (200 dengan hasil benar), non-anggota (404 seragam, termasuk dengan filter), tanpa sesi (401 lebih dulu dari validasi). UI sebagai Owner: setiap filter dan kombinasinya, state kosong dan Reset, drag mouse dan keyboard tidak mengirim request move saat filter aktif dan berfungsi lagi sesudah Reset (urutan tetap setelah muat ulang), klik kartu tetap membuka dialog, 0 error console, 360 px tanpa scroll horizontal (filter terlipat, tombol Filter membuka), kontras AA di Light dan Dark.
 - Analytics dan Dashboard: API sebagai Owner diukur sebagai selisih sebelum dan sesudah menambah board uji enam task (total +6, selesai +1, terlambat +1, persentase cocok; To Do +4, In Progress +1, Done +1; kolom bernama huruf kecil digabung; 5 deadline terdekat urut, task kolom Done dan tanpa deadline atau assignee tidak ikut; Workspace Pribadi tanpa board 200 dengan nol), Member (angka identik, tanpa deadline milik Owner, task Member sendiri muncul dengan status segera), non-anggota (404 seragam; dashboard hanya workspace miliknya tanpa kebocoran nama), tanpa sesi (401 `no-store`, UUID salah tetap 401). UI sebagai Owner: panel (grafik 5 batang, bilah progres beratribut benar, kolom bernama panjang), dashboard (3 deadline dengan badge), 0 error dan 0 peringatan console, 360 px tanpa scroll horizontal, kontras AA (teks 4,74 sampai 17,98; batang grafik 3,78 dan 4,74 terhadap ambang 3:1).
 - Produksi (push `59053af`, 27 November 2026; dicek lewat Console browser di domain produksi): tanpa cookie `/api/health` 200 dan kelima rute baru (`/api/dashboard`, `/api/workspaces/:id/analytics`, `/api/workspaces/:id/documents`, `/api/documents/:id`, `/api/boards/:id/tasks`) membalas 401 dengan `Cache-Control: no-store`. Sebagai Owner: buat dokumen 200, baca isi, PATCH 200, daftar dengan `q` dan `category` 200 (1 hasil, tanpa `content`), analytics 200 (kunci `workspaceId`, `summary`, `tasksByColumn`, `recentActivity`), dashboard 200 (kunci `summary`, `upcomingDeadlines`), filter task 200 dan nilai tidak valid 400, hapus dokumen 200 (data uji dibersihkan). Cek visual UI di produksi (dashboard, panel analytics, Dokumen, filter board) belum dilaporkan.
+
+### 2.10 Perubahan selama sesi uji final dan perapian (disetujui pemilik proyek, 29 November - 1 Desember 2026)
+
+Sesi ini menguji semua butir yang sebelumnya berstatus "belum terbukti" (Konteks bagian 5), memperbaiki temuan yang terbukti, dan membekukan kode. Tidak ada kelas, tabel, kolom, policy, trigger, atau fungsi database baru; SQL tetap 41 policy, 19 trigger, 25 fungsi; ERD dan jumlah kelas di Class Diagram tidak berubah. Total test 659 di 43 berkas (sebelumnya 646). **Kode dibekukan di commit `1cf7308` (`origin/main`).** Commit sesi ini: `c4612af` (PRD M6), `496c8a0`, `fc962ff`, `c4e757b`, `a9e466a`, `fa410a4`, `15280ec`, `1cf7308`.
+
+| # | Perubahan | Alasan |
+|---|---|---|
+| 1 | `wibDateTime(iso)` ("YYYY-MM-DD HH:mm WIB") menjadi satu fungsi di `lib/utils/deadline.ts`; `ReportService`, `CsvReportExporter`, dan `TextReportExporter` mengimpornya (tiga salinan lokal dihapus). Keluaran tidak berubah; +3 test | Duplikasi di tiga berkas (utang 16.6) |
+| 2 | `ReportService`: pesan non-anggota diseragamkan menjadi "Board tidak ditemukan." (sama dengan board yang tidak ada) | Pesan tidak boleh membedakan (2.4 butir 8) |
+| 3 | `TaskService.move`: pesan galat menjadi "Kolom tujuan bukan milik board yang sama." | Yang dicek board, bukan workspace (utang 16.4) |
+| 4 | Entitas `Workspace` (6 throw) dan `WorkspaceMember` (4 throw) melempar `DomainValidationError` dengan pesan yang sama; `WorkspaceService.handleCatch` mengenali galat validasi lewat `instanceof DomainValidationError`, bukan potongan teks pesan. Konsekuensi: semua galat validasi dari dua entitas ini kini dibalas 400 `VALIDATION_ERROR` (dulu hanya dua pesan tertentu) | Pengenalan galat lewat tipe (setara `catch (ValidationException e)` di Java), bukan `e.getMessage().contains(...)` (utang 16.2) |
+| 5 | `safeNextPath` menolak karakter kontrol (`\u0000`-`\u001F`, `\u007F`). Terbukti sebelum perbaikan: tab, newline, carriage return, NUL, dan DEL lolos; browser membuang tab/newline pada URL sehingga `/\t/host` dapat menjadi `//host` (open redirect). Backslash, `//host`, `/\host`, `javascript:`, spasi awal sudah ditolak. +10 test (19 test di `safeRedirect.test.ts`) | Celah open redirect (US-A2); 7.1 butir 8 |
+| 6 | Tema (US-A4): `ThemeSync` menyinkronkan hanya saat nilai profil dari server berubah (`useRef`); `SettingsForm.handleThemeChange` memanggil PATCH dulu dan `setTheme` hanya setelah PATCH sukses, dengan state `savedTheme` untuk mengembalikan Select bila gagal. Struktur asli dipertahankan: Select tema menyimpan sendiri saat dipilih, tombol "Simpan" milik kolom nama. Terukur sebelum perbaikan (produksi): setelah memilih Light, DB berubah tetapi halaman tetap Dark dan `localStorage.theme` tertinggal sampai muat ulang penuh; dua kali ganti tema + simpan nama menghasilkan 4 PATCH (Select 1 + Simpan nama 1, masing-masing dua kali) | Akar masalah: `setTheme` dipanggil sebelum PATCH dan `ThemeSync` membalikkannya karena prop server masih lama. Catatan proses: perbaikan pertama (Fase 2) salah menafsirkan desain dan digantikan Fase 2b |
+| 7 | Kontras WCAG AA (teks kecil 4,5:1): varian `destructive` di `components/ui/button.tsx` memakai `text-red-700 hover:text-red-800` di Light dan `dark:hover:text-red-300` di Dark; badge hitungan notifikasi di header `dark:bg-red-700`; tanggal di `/notifications` `text-neutral-600` di Light; badge prioritas High `text-amber-800` dan Urgent `text-red-700` di Light; penanda kolom Done `text-emerald-700` di Light | Terukur lewat sapuan seluruh teks (Light dan Dark): tombol Hapus 3,97 (hover Light 4,46, hover Dark 3,85), badge notifikasi Dark 2,89, tanggal Light 4,27, High 2,94, Urgent 4,11, Done 3,5. Sesudah: tombol Hapus 5,35/5,81 (Light normal/hover) dan 4,66/5,80 (Dark), badge 6,42, tanggal 7,04, High 6,51, Urgent 5,54, Done 5,14 |
+| 8 | Chip label (`TaskCard`, `TaskDialog`): teks memakai `text-foreground`; warna label pilihan pengguna hanya tampil sebagai titik kecil, border, dan latar tint. Data label dan validasi `#RRGGBB` tidak berubah | Sebelumnya teks chip memakai warna label bebas sehingga bisa gagal (terukur 2,06 sampai 4,4) |
+| 9 | Drag sentuh (US-D4): `PointerSensor` diganti `MouseSensor` di `BoardClient.tsx` (jarak 8 px tetap); `TouchSensor` (tunda 200 ms, toleransi 5), `KeyboardSensor`, dan array `sensors` konstan 3 elemen tidak berubah | Terbukti di ponsel nyata: tekan-tahan lalu geser tidak mengangkat kartu dan halaman ikut scroll; di emulasi sentuh drag dimulai lalu dibatalkan ("Drag dibatalkan"). Hipotesis `PointerSensor` ikut menangkap sentuhan dan bentrok dengan `TouchSensor` terbukti: sesudah perubahan drag sentuh berfungsi di emulasi dan ponsel nyata |
+| 10 | Perapian: properti `cardRef` tak terpakai di `SortableTaskCard` dihapus; `DocumentEditor` memakai `parseMemberRole(myRole) ?? MemberRole.Member` (bukan cast); `Notification.markRead()` dipertahankan karena dipakai fake dan test | Kode mati dan cast tanpa pemeriksaan (utang 16.7) |
+
+**Bukti sesi uji final (29 November - 1 Desember 2026; produksi `https://sync-space-qh7u.vercel.app` kecuali disebut lokal):**
+- Visual UI M6 sebagai Owner: dashboard, panel analytics dengan grafik, Dokumen, dan filter board di Dark, Light, dan 360 px; 0 error console dan tanpa scroll horizontal.
+- Hak akses lintas peran (Owner, Admin, Member, non-anggota) di UI, API, dan RLS. Member: buat board, tambah anggota, ubah peran, hapus task orang lain, hapus workspace, dan ubah board dibalas 403; ubah task dan komentar 200; `createdBy` palsu di body dokumen diabaikan. Admin: kelola board 200; ubah peran, tambah anggota sebagai Admin, dan hapus workspace 403; hapus dokumen milik Member 200. Non-anggota: 11 pembacaan dan 6 penulisan semuanya 404, tanpa kebocoran data. Pesan 404 untuk workspace nyata identik dengan workspace yang tidak ada pada enam endpoint; kalimatnya berbeda antar-endpoint ("Anda bukan anggota workspace ini." atau "Workspace tidak ditemukan."), bersifat kosmetik.
+- `member_added` dan `member_removed` tercatat di activity log (teks tanpa nama anggota, keterbatasan M5); notifikasi `member_added` diterima akun yang ditambahkan; notifikasi `task_assigned` lintas pengguna diterima Member.
+- Refresh token (`proxy.ts` dan Route Handler): dengan `expires_at` cookie digeser ke masa lalu, `/api/profile` 200, sesi diperbarui (+3600 detik) dan refresh token berganti, baik lewat API maupun navigasi halaman; refresh token rusak dibalas 401 `UNAUTHENTICATED` dan halaman dialihkan ke `/login?next=%2Fdashboard`.
+- Performa dashboard (median 5 kali): 0 board 311 ms, 1 board 306 ms, 10 board 616 ms (`/api/dashboard`); `/api/workspaces/:id/analytics` 411, 413, 717 ms. Naik sekitar 30 ms per board (pola N+1, 16.7), di bawah target 2 detik.
+- Ekspor di produksi sesudah perapian: CSV 200 (`text/csv; charset=utf-8`, `sep=,`, waktu berformat WIB) dan TXT 200.
+- Tema lewat UI di produksi sesudah perbaikan: Light berlaku langsung, bertahan pada navigasi dan muat ulang, dan dipulihkan ke Dark.
+- Kontras: sapuan seluruh teks di produksi (dashboard, notifikasi, workspace, board, dialog task; Light dan Dark) tidak menemukan teks di bawah ambang (terendah 4,65).
+- Drag: mouse, keyboard, dan sentuh (emulasi CDP dan ponsel nyata) berfungsi; swipe cepat tidak memindahkan kartu; drag mati saat filter aktif; 0 error console.
 
 ---
 
@@ -612,3 +640,25 @@ Halaman Kalender, About, dan Terima Undangan **tidak dibuat**.
 - Board "Uji M3", label uji lama (termasuk `b497d0c9-4896-4654-beba-adf7d809e06d` yang belum terkonfirmasi terhapus), dan lima akun uji masih ada. Putuskan pembersihan sebelum demo.
 
 **Diagram:** Class Diagram akhir (kelas inti, 2.6 butir 1) memuat `ReportExporter` dengan dua turunannya; `Document`, `DocumentService`, dan `AnalyticsService` dipilih bila muat dalam batas kelas inti. ERD tetap 12 tabel (M6 tidak mengubah tabel, kolom, atau policy).
+
+### 16.8 Utang teknis dan butir terbuka setelah sesi uji final (kode beku di `1cf7308`)
+
+**Terbukti dalam sesi ini (menggantikan daftar "belum terbukti" di 16.3 sampai 16.7):** refresh token di `proxy.ts`; `?next=` terhadap karakter kontrol (celah ditutup, 2.10 butir 5); sinkronisasi tema dan Light lewat `theme_preference` (2.10 butir 6); UI Analytics, Dashboard, filter, Ekspor, dan Dokumen sebagai Member dan Admin; API filter dan analytics sebagai Admin; hapus dokumen milik Member oleh Admin; `member_added` dan `member_removed`; notifikasi lintas pengguna di produksi; cek visual UI M6 di produksi; touch di ponsel nyata dan emulasi; kontras tombol destructive dan elemen lain.
+
+**Keterbatasan (catat di laporan Bab 5.2):**
+- Cookie sesi `sb-<ref>-auth-token` tidak `HttpOnly` (`SameSite=Lax`); perilaku bawaan `@supabase/ssr` untuk klien browser, sehingga dapat dibaca JavaScript bila ada celah XSS.
+- `AnalyticsService.dashboard` kueri berurutan: sekitar 30 ms tambahan per board (terukur 2.10).
+- Dukungan pena/stylus bergantung pada event mouse kompatibilitas sesudah `PointerSensor` diganti `MouseSensor`.
+- Semua `DomainValidationError` dari `Workspace` dan `WorkspaceMember` dibalas 400, termasuk pesan "ID ... tidak boleh kosong." yang praktis tidak tercapai dari input pengguna.
+- Kalimat `NOT_FOUND` untuk non-anggota berbeda antar-endpoint walau identik untuk workspace nyata dan yang tidak ada.
+- Select tema tetap menampilkan nilai lama selama PATCH berjalan; toast galat pada jalur PATCH gagal belum dicek secara visual.
+- `Notification.markRead()` hanya dipakai fake dan test.
+- Latensi jaringan ke Vercel sempat tidak stabil (`ERR_HTTP2_PING_FAILED`, 0,7 sampai 12 detik); bukan temuan aplikasi dan tidak dipakai sebagai bukti performa.
+
+**Belum terbukti:** unduhan Ekspor di Firefox, Safari, dan perangkat sentuh nyata; CSV di Excel Mac dan LibreOffice; kontras Dark untuk akun Member secara terpisah (CSS sama dengan Owner); perilaku pena/stylus.
+
+**Data uji di database bersama:** board, dokumen, dan label uji sesi ini sudah dihapus. "Workspace Uji M2" dan akun uji (Owner, Admin, Member, testing1) dipertahankan sampai setelah demo 8 Desember; label `A-w424k`, `Bug`, dan `M-73uuw` masih ada. Baris `activity_logs` dan `notifications` dari uji tetap ada (append-only; akun `testing1` memiliki satu notifikasi `member_added` belum dibaca).
+
+**Dokumen:** draf pembaruan `AGENTS.md` (pengecualian lapisan 7.1 butir 4 dan aturan skill) ditunda sampai setelah diagram dan menunggu persetujuan pemilik.
+
+**Diagram:** kode beku di `1cf7308`; tidak ada kelas baru atau dihapus di sesi ini. Class Diagram dan ERD dibuat dari commit ini (Bagian 2.6, 16.6, 16.7).
