@@ -218,7 +218,7 @@ export function NotificationsClient() {
                         </Badge>
                       )}
                     </div>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
+                    <p className="mt-1 text-[10px] text-neutral-600 dark:text-muted-foreground">
                       {formatRelativeTime(notification.createdAt, new Date())}
                     </p>
                   </button>

@@ -26,7 +26,7 @@ function NotificationsLink({ unreadCount }: { unreadCount: number }) {
     >
       <HugeiconsIcon icon={Notification03Icon} className="size-5" />
       {unreadCount > 0 && (
-        <span className="absolute right-0 top-0 min-w-[18px] rounded-full bg-destructive px-1 text-center text-[10px] font-semibold leading-[18px] text-white">
+        <span className="absolute right-0 top-0 min-w-[18px] rounded-full bg-destructive dark:bg-red-700 px-1 text-center text-[10px] font-semibold leading-[18px] text-white">
           {unreadCount > 99 ? '99+' : unreadCount}
         </span>
       )}

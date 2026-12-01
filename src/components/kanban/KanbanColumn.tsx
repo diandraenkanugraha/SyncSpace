@@ -146,7 +146,7 @@ export function KanbanColumn({
             {tasks.length}
           </Badge>
           {column.isDone && (
-            <Badge variant="outline" className="h-5 px-1.5 text-[10px] gap-1 shrink-0 text-emerald-600 dark:text-emerald-400 border-emerald-500/30">
+            <Badge variant="outline" className="h-5 px-1.5 text-[10px] gap-1 shrink-0 text-emerald-700 dark:text-emerald-400 border-emerald-500/30">
               <HugeiconsIcon icon={Tick02Icon} className="size-2.5" />
               Done
             </Badge>

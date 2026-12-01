@@ -69,19 +69,24 @@ export function TaskCard({ task, labels, isDone, onClick }: TaskCardProps) {
               <span
                 key={l.id}
                 className={cn(
-                  'inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border leading-none',
-                  !hasColor && 'bg-muted text-muted-foreground border-border',
+                  'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border leading-none text-foreground',
+                  !hasColor && 'bg-muted border-border',
                 )}
                 style={
                   hasColor
                     ? {
                         backgroundColor: `${l.color}20`,
                         borderColor: `${l.color}60`,
-                        color: l.color!,
                       }
                     : undefined
                 }
               >
+                {hasColor && (
+                  <span
+                    className="size-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: l.color! }}
+                  />
+                )}
                 {l.name}
               </span>
             );

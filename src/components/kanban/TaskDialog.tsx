@@ -373,7 +373,7 @@ function TaskForm({
                       type="button"
                       onClick={() => toggleLabel(l.id)}
                       className={cn(
-                        'inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs transition-colors border select-none',
+                        'inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs transition-colors border select-none text-foreground',
                         isSelected
                           ? 'ring-1 ring-primary font-medium'
                           : 'opacity-70 hover:opacity-100',
@@ -381,7 +381,6 @@ function TaskForm({
                       style={{
                         backgroundColor: l.color ? `${l.color}25` : undefined,
                         borderColor: l.color ? `${l.color}80` : undefined,
-                        color: l.color ?? undefined,
                       }}
                     >
                       <span

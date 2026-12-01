@@ -248,13 +248,13 @@ export function getPriorityMeta(priority: string): PriorityBadgeMeta {
       return {
         label: 'Urgent',
         variant: 'destructive',
-        className: 'border-red-600/30 text-red-600 dark:text-red-400 bg-red-500/10',
+        className: 'border-red-600/30 text-red-700 dark:text-red-400 bg-red-500/10',
       };
     case Priority.High:
       return {
         label: 'High',
         variant: 'default',
-        className: 'border-amber-600/30 text-amber-600 dark:text-amber-400 bg-amber-500/10',
+        className: 'border-amber-600/30 text-amber-800 dark:text-amber-400 bg-amber-500/10',
       };
     case Priority.Medium:
       return {
