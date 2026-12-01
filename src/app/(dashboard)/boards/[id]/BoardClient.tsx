@@ -51,7 +51,7 @@ import { PolicyFactory } from '@/domain/factories/PolicyFactory';
 import { MemberRole } from '@/domain/enums/MemberRole';
 import {
   DndContext,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   KeyboardSensor,
   useSensor,
@@ -270,7 +270,7 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
 
   // Sensor setup untuk dnd-kit
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MouseSensor, {
       activationConstraint: { distance: 8 }, // klik tetap buka dialog
     }),
     useSensor(TouchSensor, {
