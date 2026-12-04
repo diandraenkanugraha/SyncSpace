@@ -226,29 +226,31 @@ export function DocumentList({ workspaceId }: DocumentListProps) {
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Link
             href={`/workspaces/${workspaceId}`}
-            className="flex items-center gap-1 hover:text-foreground"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-1 -ml-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-colors"
           >
-            <HugeiconsIcon icon={ArrowLeft02Icon} className="size-3.5" />
+            <HugeiconsIcon icon={ArrowLeft02Icon} className="size-4" />
             Workspace
           </Link>
-          <span>/</span>
+          <span aria-hidden="true">/</span>
           <span className="truncate font-medium text-foreground">Dokumen</span>
         </div>
 
         <Card>
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                <HugeiconsIcon icon={File01Icon} className="size-5" />
-                Dokumen
+            <div className="space-y-1">
+              <CardTitle>
+                <h1 className="flex items-center gap-2 text-2xl font-heading font-semibold tracking-tight">
+                  <HugeiconsIcon icon={File01Icon} className="size-5 shrink-0 text-primary" />
+                  Dokumen
+                </h1>
               </CardTitle>
-              <CardDescription className="text-xs">
+              <CardDescription className="text-sm">
                 Dokumen teks biasa milik workspace ini, terbaru diubah lebih dulu.
               </CardDescription>
             </div>
             <Button
               type="button"
-              className="h-10 w-full gap-1.5 sm:w-auto"
+              className="h-10 w-full gap-1.5 sm:w-auto shrink-0"
               onClick={openCreateDialog}
             >
               <HugeiconsIcon icon={Add01Icon} className="size-4" />
@@ -257,8 +259,8 @@ export function DocumentList({ workspaceId }: DocumentListProps) {
           </CardHeader>
 
           <CardContent className="space-y-4">
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="grid flex-1 gap-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_14rem]">
+              <div className="grid min-w-0 gap-2">
                 <Label htmlFor="document-search">Cari judul</Label>
                 <Input
                   id="document-search"
@@ -270,7 +272,7 @@ export function DocumentList({ workspaceId }: DocumentListProps) {
                   className="h-10"
                 />
               </div>
-              <div className="grid gap-2 sm:w-56">
+              <div className="grid min-w-0 gap-2">
                 <Label htmlFor="document-category-filter">Kategori</Label>
                 <Select value={category} onValueChange={setCategory}>
                   <SelectTrigger
@@ -292,10 +294,16 @@ export function DocumentList({ workspaceId }: DocumentListProps) {
             </div>
 
             {loading ? (
-              <div className="space-y-2">
-                <Skeleton className="h-20 w-full rounded-lg" />
-                <Skeleton className="h-20 w-full rounded-lg" />
-                <Skeleton className="h-20 w-full rounded-lg" />
+              <div className="space-y-2.5">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="rounded-lg border border-border p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <Skeleton className="h-4 w-2/3" />
+                      <Skeleton className="h-5 w-16" />
+                    </div>
+                    <Skeleton className="h-3.5 w-1/3" />
+                  </div>
+                ))}
               </div>
             ) : error ? (
               <div className="space-y-3 rounded-lg border border-dashed border-border p-6 text-center">
@@ -319,22 +327,31 @@ export function DocumentList({ workspaceId }: DocumentListProps) {
                 </div>
               </div>
             ) : documents.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-border p-6 text-center">
+              <div className="rounded-lg border border-dashed border-border bg-muted/20 p-8 text-center space-y-2">
+                <HugeiconsIcon
+                  icon={File01Icon}
+                  className="mx-auto size-8 text-muted-foreground"
+                />
+                <p className="text-sm font-semibold text-foreground">
+                  {hasFilter ? 'Tidak ada dokumen ditemukan' : 'Belum ada dokumen'}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   {hasFilter
-                    ? 'Tidak ada dokumen yang cocok dengan pencarian atau filter.'
-                    : 'Belum ada dokumen di workspace ini.'}
+                    ? 'Tidak ada dokumen yang cocok dengan pencarian atau filter kategori.'
+                    : 'Buat dokumen pertama untuk menyimpan catatan dan dokumentasi workspace ini.'}
                 </p>
                 {!hasFilter && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="mt-3 h-10 gap-1.5"
-                    onClick={openCreateDialog}
-                  >
-                    <HugeiconsIcon icon={Add01Icon} className="size-4" />
-                    Buat Dokumen Pertama
-                  </Button>
+                  <div className="pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10 gap-1.5"
+                      onClick={openCreateDialog}
+                    >
+                      <HugeiconsIcon icon={Add01Icon} className="size-4" />
+                      Buat Dokumen Pertama
+                    </Button>
+                  </div>
                 )}
               </div>
             ) : (
@@ -343,10 +360,10 @@ export function DocumentList({ workspaceId }: DocumentListProps) {
                   <li key={item.id}>
                     <Link
                       href={`/workspaces/${workspaceId}/documents/${item.id}`}
-                      className="block rounded-lg border border-border bg-card p-3.5 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                      className="block min-h-10 rounded-lg border border-border bg-card p-3.5 motion-safe:transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <span className="min-w-0 break-words text-sm font-semibold">
+                        <span className="min-w-0 break-words text-sm font-semibold text-foreground">
                           {item.title}
                         </span>
                         {item.category && (
@@ -355,7 +372,7 @@ export function DocumentList({ workspaceId }: DocumentListProps) {
                           </Badge>
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-1.5 text-xs text-muted-foreground">
                         {item.createdByName} &middot; Diubah{' '}
                         {formatRelativeTime(item.updatedAt, new Date())}
                       </p>
@@ -373,7 +390,7 @@ export function DocumentList({ workspaceId }: DocumentListProps) {
           <form onSubmit={handleCreate}>
             <DialogHeader>
               <DialogTitle>Dokumen Baru</DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="text-sm">
                 Beri judul dokumen. Kategori boleh dikosongkan.
               </DialogDescription>
             </DialogHeader>

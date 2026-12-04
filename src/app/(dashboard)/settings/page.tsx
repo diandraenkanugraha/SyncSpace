@@ -33,7 +33,7 @@ export default async function SettingsPage() {
         <div className="mx-auto w-full max-w-2xl">
           <Card>
             <CardHeader>
-              <CardTitle className="text-2xl">Pengaturan</CardTitle>
+              <CardTitle className="text-2xl font-heading font-semibold">Pengaturan</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
@@ -49,21 +49,15 @@ export default async function SettingsPage() {
   const profile = profileResult.data;
 
   return (
-    <main className="min-h-screen px-4 py-10">
+    <main className="min-h-screen px-4 py-8">
       {/* Tema tersimpan di database diterapkan saat login berikutnya (US-A4). */}
       <ThemeSync themePreference={profile.themePreference} />
-      <div className="mx-auto w-full max-w-2xl">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">Pengaturan</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SettingsForm
-              initialDisplayName={profile.displayName}
-              initialTheme={profile.themePreference}
-            />
-          </CardContent>
-        </Card>
+      <div className="mx-auto w-full max-w-2xl space-y-6">
+        <h1 className="text-2xl font-heading font-semibold tracking-tight">Pengaturan</h1>
+        <SettingsForm
+          initialDisplayName={profile.displayName}
+          initialTheme={profile.themePreference}
+        />
       </div>
     </main>
   );

@@ -319,9 +319,9 @@ export function DocumentEditor({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <Link
             href={`/workspaces/${workspaceId}/documents`}
-            className="flex h-10 items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-1 -ml-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-colors"
           >
-            <HugeiconsIcon icon={ArrowLeft02Icon} className="size-4" />
+            <HugeiconsIcon icon={ArrowLeft02Icon} className="size-4 shrink-0" />
             Kembali ke Daftar Dokumen
           </Link>
           {canDelete && (
@@ -341,13 +341,21 @@ export function DocumentEditor({
           <Card>
             <CardHeader>
               <div className="flex flex-wrap items-center gap-2">
-                <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                  <HugeiconsIcon icon={File01Icon} className="size-5" />
+                <CardTitle className="flex items-center gap-2 text-xl font-heading font-semibold">
+                  <HugeiconsIcon icon={File01Icon} className="size-5 shrink-0 text-primary" />
                   Editor Dokumen
                 </CardTitle>
-                {hasChanges && <Badge variant="outline">Belum disimpan</Badge>}
+                {hasChanges && (
+                  <Badge
+                    variant="outline"
+                    className="gap-1.5 border-amber-600/50 bg-amber-500/15 text-amber-800 dark:border-amber-500/50 dark:text-amber-400"
+                  >
+                    <span className="size-1.5 rounded-full bg-amber-600 dark:bg-amber-400" aria-hidden="true" />
+                    Belum disimpan
+                  </Badge>
+                )}
               </div>
-              <CardDescription>
+              <CardDescription className="text-sm">
                 Dibuat oleh {doc.createdByName} &middot; Diubah{' '}
                 {formatRelativeTime(doc.updatedAt, new Date())}
               </CardDescription>
@@ -363,7 +371,7 @@ export function DocumentEditor({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={TITLE_MAX}
-                  className="h-10"
+                  className="h-12 text-lg font-heading font-semibold"
                   disabled={saving}
                   required
                 />
@@ -391,16 +399,16 @@ export function DocumentEditor({
                   onChange={(e) => setContent(e.target.value)}
                   maxLength={CONTENT_MAX}
                   rows={14}
-                  className="field-sizing-fixed resize-y"
+                  className="min-h-[50vh] field-sizing-fixed resize-y text-sm leading-relaxed"
                   disabled={saving}
                 />
-                <p className="text-right text-xs text-muted-foreground">
+                <p className="text-right text-xs font-mono tabular-nums text-muted-foreground">
                   {content.length}/{CONTENT_MAX}
                 </p>
               </div>
             </CardContent>
 
-            <CardFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <CardFooter className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
               <Button asChild variant="outline" className="h-10">
                 <Link href={`/workspaces/${workspaceId}/documents`}>Batal</Link>
               </Button>
@@ -416,7 +424,7 @@ export function DocumentEditor({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-destructive">Hapus Dokumen?</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-sm">
               Dokumen &ldquo;{doc.title}&rdquo; akan dihapus permanen. Tindakan ini tidak
               dapat dibatalkan.
             </DialogDescription>

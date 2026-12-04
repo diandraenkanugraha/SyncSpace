@@ -22,7 +22,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 
 interface SettingsFormProps {
   initialDisplayName: string;
@@ -111,46 +117,65 @@ export function SettingsForm({ initialDisplayName, initialTheme }: SettingsFormP
   }
 
   return (
-    <div className="grid gap-8">
-      <form onSubmit={handleSaveName} className="grid gap-3">
-        <Label htmlFor="displayName">Nama tampilan</Label>
-        <div className="flex gap-2">
-          <Input
-            id="displayName"
-            type="text"
-            required
-            maxLength={60}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-          />
-          <Button type="submit" disabled={savingName}>
-            {savingName ? 'Menyimpan…' : 'Simpan'}
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">1-60 karakter.</p>
-      </form>
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg font-heading font-semibold">Profil</CardTitle>
+          <CardDescription className="text-sm">
+            Perbarui nama tampilan Anda di workspace.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSaveName} className="grid gap-3">
+            <Label htmlFor="displayName">Nama tampilan</Label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Input
+                id="displayName"
+                type="text"
+                required
+                maxLength={60}
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className="h-10 sm:flex-1"
+              />
+              <Button type="submit" disabled={savingName} className="h-10 shrink-0">
+                {savingName ? 'Menyimpan…' : 'Simpan'}
+              </Button>
+            </div>
+            <p className="text-sm text-muted-foreground">1-60 karakter.</p>
+          </form>
+        </CardContent>
+      </Card>
 
-      <Separator />
-
-      <div className="grid gap-3">
-        <Label htmlFor="theme">Tema</Label>
-        <Select value={selectedTheme} onValueChange={handleThemeChange} disabled={savingTheme}>
-          <SelectTrigger id="theme" className="w-44">
-            <SelectValue placeholder="Pilih tema" />
-          </SelectTrigger>
-          <SelectContent>
-            {THEME_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">
-          Light, Dark, atau mengikuti System. Tema tersimpan ke profil dan dipakai
-          saat login berikutnya.
-        </p>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg font-heading font-semibold">Tampilan</CardTitle>
+          <CardDescription className="text-sm">
+            Pilih tema antarmuka SyncSpace.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-3">
+            <Label htmlFor="theme">Tema</Label>
+            <Select value={selectedTheme} onValueChange={handleThemeChange} disabled={savingTheme}>
+              <SelectTrigger id="theme" className="h-10! w-full sm:w-48">
+                <SelectValue placeholder="Pilih tema" />
+              </SelectTrigger>
+              <SelectContent>
+                {THEME_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-sm text-muted-foreground">
+              Light, Dark, atau mengikuti System. Tema tersimpan ke profil dan dipakai
+              saat login berikutnya.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

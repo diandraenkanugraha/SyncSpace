@@ -128,8 +128,8 @@ export function NotificationsClient() {
       <div className="mx-auto w-full max-w-3xl space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-              <HugeiconsIcon icon={Notification03Icon} className="size-6" />
+            <h1 className="flex items-center gap-2 text-2xl font-heading font-semibold tracking-tight">
+              <HugeiconsIcon icon={Notification03Icon} className="size-6 text-primary" />
               Notifikasi
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -142,9 +142,9 @@ export function NotificationsClient() {
             variant="outline"
             onClick={() => void handleMarkAllRead()}
             disabled={unreadCount === 0 || markingAll || loading}
-            className="gap-1.5 min-h-[40px] sm:min-h-0 w-full sm:w-auto"
+            className="h-10 w-full gap-1.5 sm:w-auto"
           >
-            <HugeiconsIcon icon={Tick02Icon} className="size-3.5" />
+            <HugeiconsIcon icon={Tick02Icon} className="size-4" />
             {markingAll ? 'Memproses...' : 'Tandai semua dibaca'}
           </Button>
         </div>
@@ -162,7 +162,7 @@ export function NotificationsClient() {
               type="button"
               variant="outline"
               onClick={retryLoad}
-              className="mt-4 min-h-[40px] sm:min-h-0"
+              className="mt-4 h-10"
             >
               Coba lagi
             </Button>
@@ -173,8 +173,8 @@ export function NotificationsClient() {
               icon={Notification03Icon}
               className="mx-auto size-8 text-muted-foreground"
             />
-            <p className="mt-3 text-sm font-medium">Belum ada notifikasi</p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-3 text-sm font-semibold text-foreground">Belum ada notifikasi</p>
+            <p className="mt-1 text-sm text-muted-foreground">
               Notifikasi muncul saat Anda ditugaskan, dikomentari, atau ditambahkan ke workspace.
             </p>
           </Card>
@@ -187,15 +187,15 @@ export function NotificationsClient() {
                   key={notification.id}
                   className={
                     notification.isRead
-                      ? 'flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3 sm:flex-row sm:items-center sm:justify-between'
-                      : 'flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3 sm:flex-row sm:items-center sm:justify-between'
+                      ? 'flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3.5 sm:flex-row sm:items-center sm:justify-between'
+                      : 'flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3.5 sm:flex-row sm:items-center sm:justify-between'
                   }
                 >
                   <button
                     type="button"
                     onClick={() => void handleMarkRead(notification)}
                     disabled={notification.isRead || markingId === notification.id}
-                    className="min-w-0 flex-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md disabled:cursor-default min-h-[40px]"
+                    className="min-w-0 flex-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md disabled:cursor-default min-h-10 motion-safe:transition-colors"
                     aria-label={
                       notification.isRead
                         ? notification.message
@@ -203,6 +203,12 @@ export function NotificationsClient() {
                     }
                   >
                     <div className="flex flex-wrap items-center gap-2">
+                      {!notification.isRead && (
+                        <span
+                          className="size-2 rounded-full bg-primary shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
                       <p
                         className={
                           notification.isRead
@@ -213,12 +219,12 @@ export function NotificationsClient() {
                         {notification.message}
                       </p>
                       {!notification.isRead && (
-                        <Badge variant="default" className="text-[10px]">
+                        <Badge variant="default" className="text-xs">
                           Baru
                         </Badge>
                       )}
                     </div>
-                    <p className="mt-1 text-[10px] text-neutral-600 dark:text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       {formatRelativeTime(notification.createdAt, new Date())}
                     </p>
                   </button>
@@ -226,7 +232,7 @@ export function NotificationsClient() {
                   {href && (
                     <Link
                       href={href}
-                      className="flex min-h-[40px] shrink-0 items-center justify-center rounded-md border border-border px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="flex min-h-10 shrink-0 items-center justify-center rounded-md border border-border px-3 text-xs font-medium text-foreground motion-safe:transition-colors hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       Buka Workspace
                     </Link>
