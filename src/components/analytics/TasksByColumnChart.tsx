@@ -44,14 +44,14 @@ export function TasksByColumnChart({ data }: TasksByColumnChartProps) {
             height={52}
             tickLine={false}
             axisLine={{ stroke: 'var(--border)' }}
-            tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+            tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
           />
           <YAxis
             allowDecimals={false}
             width={28}
             tickLine={false}
             axisLine={false}
-            tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
+            tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
           />
           <Bar
             dataKey="count"

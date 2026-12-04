@@ -214,13 +214,15 @@ export function BoardList({
 
   return (
     <Card>
-      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <CardTitle className="text-lg font-semibold flex items-center gap-2">
-            <HugeiconsIcon icon={KanbanIcon} className="size-5" />
-            Board Kanban ({boards.length})
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <CardTitle>
+            <h2 className="font-heading text-lg font-semibold flex items-center gap-2">
+              <HugeiconsIcon icon={KanbanIcon} className="size-5 shrink-0" />
+              Board Kanban ({boards.length})
+            </h2>
           </CardTitle>
-          <CardDescription className="text-xs">
+          <CardDescription className="text-sm">
             Kelola alur kerja dan task menggunakan papan Kanban.
           </CardDescription>
         </div>
@@ -231,9 +233,9 @@ export function BoardList({
               variant="outline"
               size="sm"
               onClick={() => setLabelManagerOpen(true)}
-              className="gap-1.5"
+              className="h-10 gap-1.5 motion-safe:transition-colors"
             >
-              <HugeiconsIcon icon={Tag01Icon} className="size-3.5" />
+              <HugeiconsIcon icon={Tag01Icon} className="size-4" />
               Kelola Label
             </Button>
           )}
@@ -242,9 +244,9 @@ export function BoardList({
             <Button
               size="sm"
               onClick={() => setCreateOpen(true)}
-              className="gap-1.5"
+              className="h-10 gap-1.5 motion-safe:transition-colors"
             >
-              <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
+              <HugeiconsIcon icon={Add01Icon} className="size-4" />
               Buat Board
             </Button>
           )}
@@ -254,20 +256,24 @@ export function BoardList({
       <CardContent>
         {loading ? (
           <div className="grid gap-3 sm:grid-cols-2">
-            <Skeleton className="h-24 w-full rounded-lg" />
-            <Skeleton className="h-24 w-full rounded-lg" />
+            <Skeleton className="h-28 w-full rounded-lg" />
+            <Skeleton className="h-28 w-full rounded-lg" />
           </div>
         ) : boards.length === 0 ? (
-          <div className="text-center p-6 border border-dashed rounded-lg">
-            <p className="text-xs text-muted-foreground">Belum ada board di workspace ini.</p>
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-6 text-center">
+            <HugeiconsIcon icon={KanbanIcon} className="size-8 text-muted-foreground" />
+            <h3 className="text-sm font-semibold">Belum ada board</h3>
+            <p className="text-xs text-muted-foreground max-w-sm">
+              Buat board pertama untuk mulai menyusun kolom dan task di workspace ini.
+            </p>
             {canManageBoard && (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setCreateOpen(true)}
-                className="mt-3 gap-1.5 text-xs"
+                className="mt-2 h-10 gap-1.5 text-xs motion-safe:transition-colors"
               >
-                <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
+                <HugeiconsIcon icon={Add01Icon} className="size-4" />
                 Buat Board Pertama
               </Button>
             )}
@@ -277,39 +283,42 @@ export function BoardList({
             {boards.map((b) => (
               <div
                 key={b.id}
-                className="group relative flex flex-col justify-between p-3.5 rounded-lg border border-border bg-card hover:border-primary/50 transition-colors"
+                className="group relative flex flex-col justify-between p-4 rounded-lg border border-border bg-card shadow-xs hover:border-primary/50 motion-safe:transition-colors"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       href={`/boards/${b.id}`}
-                      className="font-semibold text-sm hover:text-primary transition-colors line-clamp-1"
+                      className="inline-flex min-h-10 items-center font-semibold text-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm motion-safe:transition-colors line-clamp-1"
                     >
                       {b.name}
                     </Link>
 
                     {canManageBoard && (
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-2 shrink-0">
                         <Button
                           variant="ghost"
-                          size="icon-xs"
+                          size="icon"
                           onClick={() => {
                             setEditingBoard(b);
                             setEditName(b.name);
                             setEditDescription(b.description ?? '');
                           }}
                           title="Ubah Board"
+                          aria-label="Ubah Board"
+                          className="motion-safe:transition-colors"
                         >
-                          <HugeiconsIcon icon={Edit02Icon} className="size-3 text-muted-foreground" />
+                          <HugeiconsIcon icon={Edit02Icon} className="size-4 text-muted-foreground" />
                         </Button>
                         <Button
                           variant="ghost"
-                          size="icon-xs"
+                          size="icon"
                           onClick={() => setDeleteTarget(b)}
-                          className="text-destructive hover:text-destructive"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10 motion-safe:transition-colors"
                           title="Hapus Board"
+                          aria-label="Hapus Board"
                         >
-                          <HugeiconsIcon icon={Delete02Icon} className="size-3" />
+                          <HugeiconsIcon icon={Delete02Icon} className="size-4" />
                         </Button>
                       </div>
                     )}
@@ -320,10 +329,10 @@ export function BoardList({
                   </p>
                 </div>
 
-                <div className="pt-3 flex items-center justify-between">
+                <div className="pt-2 flex items-center justify-between">
                   <Link
                     href={`/boards/${b.id}`}
-                    className="text-xs font-medium text-primary hover:underline"
+                    className="inline-flex min-h-10 items-center text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm motion-safe:transition-colors"
                   >
                     Buka Board &rarr;
                   </Link>

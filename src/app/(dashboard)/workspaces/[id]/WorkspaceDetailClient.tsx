@@ -310,19 +310,26 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
     return (
       <main className="min-h-screen px-4 py-8">
         <div className="mx-auto w-full max-w-4xl space-y-6">
-          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-6 w-48 max-w-full" />
           <Card className="p-6 space-y-4">
-            <Skeleton className="h-8 w-64" />
-            <Skeleton className="h-4 w-96" />
-            <div className="flex gap-2">
+            <Skeleton className="h-8 w-64 max-w-full" />
+            <Skeleton className="h-4 w-80 max-w-full" />
+            <div className="flex flex-wrap gap-2">
               <Skeleton className="h-6 w-20" />
-              <Skeleton className="h-6 w-20" />
+              <Skeleton className="h-6 w-24" />
             </div>
           </Card>
           <Card className="p-6 space-y-4">
-            <Skeleton className="h-6 w-40" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-6 w-40 max-w-full" />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Skeleton className="h-24 w-full rounded-lg" />
+              <Skeleton className="h-24 w-full rounded-lg" />
+            </div>
+          </Card>
+          <Card className="p-6 space-y-4">
+            <Skeleton className="h-6 w-44 max-w-full" />
+            <Skeleton className="h-12 w-full rounded-lg" />
+            <Skeleton className="h-12 w-full rounded-lg" />
           </Card>
         </div>
       </main>
@@ -333,18 +340,25 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
     return (
       <main className="min-h-screen px-4 py-8">
         <div className="mx-auto w-full max-w-2xl text-center">
-          <Card className="p-8">
-            <h2 className="text-xl font-bold">Workspace Tidak Ditemukan</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Workspace tidak ditemukan atau Anda tidak memiliki akses ke ruang kerja ini.
-            </p>
-            <div className="mt-6">
-              <Link href="/workspaces">
-                <Button variant="outline" className="gap-2">
+          <Card className="p-8 space-y-4">
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+              <HugeiconsIcon icon={UserGroupIcon} className="size-6" />
+            </div>
+            <div className="space-y-1.5">
+              <h1 className="font-heading text-xl font-semibold tracking-tight">
+                Workspace Tidak Ditemukan
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Workspace tidak ditemukan atau Anda tidak memiliki akses ke ruang kerja ini.
+              </p>
+            </div>
+            <div className="pt-2">
+              <Button asChild variant="outline" className="h-10 gap-2 motion-safe:transition-colors">
+                <Link href="/workspaces">
                   <HugeiconsIcon icon={ArrowLeft02Icon} className="size-4" />
                   Kembali ke Daftar Workspace
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             </div>
           </Card>
         </div>
@@ -355,22 +369,29 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
   return (
     <main className="min-h-screen px-4 py-8">
       <div className="mx-auto w-full max-w-4xl space-y-6">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Link href="/workspaces" className="hover:text-foreground flex items-center gap-1">
-            <HugeiconsIcon icon={ArrowLeft02Icon} className="size-3.5" />
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <Link
+            href="/workspaces"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-1.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-colors"
+          >
+            <HugeiconsIcon icon={ArrowLeft02Icon} className="size-4 shrink-0" />
             Daftar Workspace
           </Link>
-          <span>/</span>
-          <span className="text-foreground font-medium truncate max-w-xs">{workspace.name}</span>
-        </div>
+          <span aria-hidden="true">/</span>
+          <span className="min-w-0 max-w-[200px] truncate font-medium text-foreground sm:max-w-xs">
+            {workspace.name}
+          </span>
+        </nav>
 
         {/* Info & Aksi Workspace */}
         <Card>
           <CardHeader>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="space-y-1">
+              <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <CardTitle className="text-2xl font-bold tracking-tight">{workspace.name}</CardTitle>
+                  <h1 className="font-heading text-2xl font-bold tracking-tight break-words">
+                    {workspace.name}
+                  </h1>
                   <Badge variant={workspace.type === 'personal' ? 'outline' : 'secondary'}>
                     {workspace.type === 'personal' ? 'Pribadi' : 'Grup'}
                   </Badge>
@@ -378,15 +399,20 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
                     Peran: {workspace.myRole}
                   </Badge>
                 </div>
-                <CardDescription className="text-sm pt-1">
+                <CardDescription className="text-sm">
                   {workspace.description || 'Tidak ada deskripsi.'}
                 </CardDescription>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {canEditWorkspace && (
-                  <Button variant="outline" size="sm" onClick={() => setEditOpen(true)} className="gap-1.5">
-                    <HugeiconsIcon icon={Edit02Icon} className="size-3.5" />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditOpen(true)}
+                    className="h-10 gap-1.5 motion-safe:transition-colors"
+                  >
+                    <HugeiconsIcon icon={Edit02Icon} className="size-4" />
                     Ubah
                   </Button>
                 )}
@@ -398,13 +424,13 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
                       setConfirmDeleteName('');
                       setDeleteOpen(true);
                     }}
-                    className="gap-1.5"
+                    className="h-10 gap-1.5 motion-safe:transition-colors"
                   >
-                    <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
+                    <HugeiconsIcon icon={Delete02Icon} className="size-4" />
                     Hapus
                   </Button>
                 )}
-                <Button asChild variant="outline" size="sm" className="h-10">
+                <Button asChild variant="outline" size="sm" className="h-10 motion-safe:transition-colors">
                   <Link href={`/workspaces/${workspaceId}/documents`}>Dokumen</Link>
                 </Button>
               </div>
@@ -424,13 +450,15 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
 
         {/* Daftar Anggota */}
         <Card>
-          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                <HugeiconsIcon icon={UserGroupIcon} className="size-5" />
-                Anggota Workspace ({members.length})
+          <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <CardTitle>
+                <h2 className="font-heading text-lg font-semibold flex items-center gap-2">
+                  <HugeiconsIcon icon={UserGroupIcon} className="size-5 shrink-0" />
+                  Anggota Workspace ({members.length})
+                </h2>
               </CardTitle>
-              <CardDescription className="text-xs">
+              <CardDescription className="text-sm">
                 {workspace.type === 'personal'
                   ? 'Workspace Pribadi hanya dapat digunakan oleh pemilik akun.'
                   : 'Daftar pengguna yang memiliki akses ke ruang kerja ini.'}
@@ -438,8 +466,12 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
             </div>
 
             {canAddMember && (
-              <Button size="sm" onClick={() => setAddMemberOpen(true)} className="gap-1.5 w-full sm:w-auto">
-                <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
+              <Button
+                size="sm"
+                onClick={() => setAddMemberOpen(true)}
+                className="h-10 gap-1.5 w-full sm:w-auto motion-safe:transition-colors"
+              >
+                <HugeiconsIcon icon={Add01Icon} className="size-4" />
                 Tambah Anggota
               </Button>
             )}
@@ -457,20 +489,23 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
                   : false;
 
               return (
-                <div key={member.userId} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-sm">{member.displayName}</span>
+                <div
+                  key={member.userId}
+                  className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-sm truncate">{member.displayName}</span>
                       {isSelf && (
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-xs">
                           Anda
                         </Badge>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground">{member.email}</p>
+                    <p className="text-xs text-muted-foreground truncate">{member.email}</p>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-between gap-2 sm:justify-end shrink-0">
                     {/* Ubah peran dropdown jika diizinkan policy */}
                     {canChangeThisMemberRole ? (
                       <div className="w-28">
@@ -478,7 +513,7 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
                           value={member.role}
                           onValueChange={(val) => handleChangeRole(member.userId, val)}
                         >
-                          <SelectTrigger size="sm">
+                          <SelectTrigger className="h-10">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -497,18 +532,23 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
                     {canRemoveThisMember && (
                       <Button
                         variant={isSelf ? 'outline' : 'ghost'}
-                        size="sm"
+                        size={isSelf ? 'sm' : 'icon'}
                         onClick={() => setRemoveTarget(member)}
-                        className={isSelf ? 'text-xs gap-1' : 'text-destructive hover:text-destructive size-7 p-0'}
+                        className={
+                          isSelf
+                            ? 'h-10 gap-1.5 text-xs motion-safe:transition-colors'
+                            : 'text-destructive hover:text-destructive hover:bg-destructive/10 motion-safe:transition-colors'
+                        }
                         title={isSelf ? 'Keluar dari Workspace' : 'Hapus Anggota'}
+                        aria-label={isSelf ? undefined : 'Hapus Anggota'}
                       >
                         {isSelf ? (
                           <>
-                            <HugeiconsIcon icon={Logout04Icon} className="size-3.5" />
+                            <HugeiconsIcon icon={Logout04Icon} className="size-4" />
                             Keluar
                           </>
                         ) : (
-                          <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
+                          <HugeiconsIcon icon={Delete02Icon} className="size-4" />
                         )}
                       </Button>
                     )}

@@ -64,12 +64,14 @@ export function ActivityFeed({ workspaceId }: ActivityFeedProps) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-          <HugeiconsIcon icon={Activity01Icon} className="size-5" />
-          Aktivitas
+      <CardHeader className="space-y-1">
+        <CardTitle>
+          <h2 className="font-heading flex items-center gap-2 text-lg font-semibold">
+            <HugeiconsIcon icon={Activity01Icon} className="size-5 shrink-0" />
+            Aktivitas
+          </h2>
         </CardTitle>
-        <CardDescription className="text-xs">
+        <CardDescription className="text-sm">
           {logs.length} aktivitas terbaru di workspace ini, terbaru di atas.
         </CardDescription>
       </CardHeader>
@@ -82,29 +84,32 @@ export function ActivityFeed({ workspaceId }: ActivityFeedProps) {
             <Skeleton className="h-9 w-full" />
           </div>
         ) : loadFailed ? (
-          <div className="space-y-2 py-4 text-center">
-            <p className="text-xs text-muted-foreground">Aktivitas gagal dimuat.</p>
+          <div className="space-y-3 rounded-lg border border-dashed border-border p-6 text-center">
+            <p className="text-sm text-muted-foreground">Aktivitas gagal dimuat.</p>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={retryLoad}
-              className="min-h-[40px] sm:min-h-0"
+              className="h-10 motion-safe:transition-colors"
             >
               Coba lagi
             </Button>
           </div>
         ) : logs.length === 0 ? (
-          <p className="py-4 text-center text-xs text-muted-foreground">Belum ada aktivitas.</p>
+          <p className="py-4 text-center text-sm text-muted-foreground">Belum ada aktivitas.</p>
         ) : (
           <ul className="divide-y divide-border">
             {logs.map((log) => (
-              <li key={log.id} className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+              <li
+                key={log.id}
+                className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"
+              >
                 <p className="min-w-0 break-words text-xs text-foreground">
                   <span className="font-medium">{log.actorName}</span>{' '}
                   {formatActivity({ action: log.action, metadata: log.metadata })}
                 </p>
-                <span className="shrink-0 text-[10px] text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {formatRelativeTime(log.createdAt, new Date())}
                 </span>
               </li>

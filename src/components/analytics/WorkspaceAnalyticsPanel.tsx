@@ -95,12 +95,14 @@ export function WorkspaceAnalyticsPanel({ workspaceId }: WorkspaceAnalyticsPanel
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-          <HugeiconsIcon icon={Analytics01Icon} className="size-5" />
-          Analytics Workspace
+      <CardHeader className="space-y-1">
+        <CardTitle>
+          <h2 className="font-heading flex items-center gap-2 text-lg font-semibold">
+            <HugeiconsIcon icon={Analytics01Icon} className="size-5 shrink-0" />
+            Analytics Workspace
+          </h2>
         </CardTitle>
-        <CardDescription className="text-xs">
+        <CardDescription className="text-sm">
           Statistik task dari seluruh board di workspace ini.
         </CardDescription>
       </CardHeader>
@@ -155,7 +157,7 @@ export function WorkspaceAnalyticsPanel({ workspaceId }: WorkspaceAnalyticsPanel
                       className="flex items-center justify-between gap-3 py-2"
                     >
                       <span className="min-w-0 break-words text-xs">{item.name}</span>
-                      <span className="shrink-0 text-xs font-medium tabular-nums">
+                      <span className="shrink-0 font-mono text-xs font-medium tabular-nums">
                         {formatAnalyticsCount(item.count)}
                       </span>
                     </li>
