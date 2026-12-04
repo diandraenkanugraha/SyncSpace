@@ -283,7 +283,7 @@ export function BoardList({
             {boards.map((b) => (
               <div
                 key={b.id}
-                className="group relative flex flex-col justify-between p-4 rounded-lg border border-border bg-card shadow-xs hover:border-primary/50 motion-safe:transition-colors"
+                className="group relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[image:var(--brand-gradient)] flex flex-col justify-between p-4 rounded-[18px] border border-border bg-card shadow-xs hover:border-primary motion-safe:transition-colors"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">

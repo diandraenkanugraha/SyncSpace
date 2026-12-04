@@ -63,7 +63,7 @@ export function ActivityFeed({ workspaceId }: ActivityFeedProps) {
   }
 
   return (
-    <Card>
+    <Card className="relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[image:var(--brand-gradient)]">
       <CardHeader className="space-y-1">
         <CardTitle>
           <h2 className="font-heading flex items-center gap-2 text-lg font-semibold">

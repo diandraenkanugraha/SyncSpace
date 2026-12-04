@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatSummaryCards } from '@/components/analytics/StatSummaryCards';
+import { ProgressRing } from '@/components/analytics/ProgressRing';
 import { formatDeadline } from '@/lib/utils/deadline';
 import { analyticsErrorMessage } from '@/lib/utils/analyticsUi';
 import { cn } from '@/lib/utils';
@@ -132,57 +133,68 @@ export function DashboardOverview() {
               workspaceCount={data.summary.workspaceCount}
             />
 
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold">Deadline terdekat</h3>
-              {data.upcomingDeadlines.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-6 py-8 text-center">
-                  <HugeiconsIcon
-                    icon={CheckmarkCircle02Icon}
-                    className="size-8 text-muted-foreground"
-                  />
-                  <p className="text-sm font-medium">Tidak ada deadline terdekat</p>
-                  <p className="text-sm text-muted-foreground">
-                    Semua task Anda sedang aman. Deadline baru akan muncul di sini.
-                  </p>
-                </div>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {data.upcomingDeadlines.map((item) => (
-                    <li key={item.taskId}>
-                      <Link
-                        href={`/boards/${item.boardId}`}
-                        className="flex min-h-10 flex-col gap-1 rounded-md px-2 py-2.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-                      >
-                        <span className="min-w-0">
-                          <span className="block break-words text-sm font-medium">
-                            {item.title}
+            <div className="grid gap-4 lg:grid-cols-[1fr_250px]">
+              <div className="space-y-3 rounded-[16px] border border-border bg-secondary/35 p-4">
+                <h3 className="font-heading text-sm font-semibold">Deadline terdekat</h3>
+                {data.upcomingDeadlines.length === 0 ? (
+                  <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-card/60 px-6 py-8 text-center">
+                    <HugeiconsIcon
+                      icon={CheckmarkCircle02Icon}
+                      className="size-8 text-muted-foreground"
+                    />
+                    <p className="text-sm font-medium">Tidak ada deadline terdekat</p>
+                    <p className="text-xs text-muted-foreground">
+                      Semua task Anda sedang aman. Deadline baru akan muncul di sini.
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-border rounded-xl border border-border bg-card px-2">
+                    {data.upcomingDeadlines.map((item) => (
+                      <li key={item.taskId}>
+                        <Link
+                          href={`/boards/${item.boardId}`}
+                          className="flex min-h-10 flex-col gap-1 rounded-lg px-2.5 py-2.5 transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                        >
+                          <span className="min-w-0">
+                            <span className="block break-words text-sm font-medium">
+                              {item.title}
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                              {item.boardName} &middot; {item.workspaceName}
+                            </span>
                           </span>
-                          <span className="block text-xs text-muted-foreground">
-                            {item.boardName} &middot; {item.workspaceName}
+                          <span className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                            {formatDeadline(item.dueDate, new Date())}
+                            {item.status !== 'none' && (
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  'font-medium',
+                                  item.status === 'overdue' &&
+                                    'border-red-600/50 bg-red-600/10 text-red-800 dark:border-red-500/50 dark:bg-red-500/15 dark:text-red-400',
+                                  item.status === 'soon' &&
+                                    'border-amber-600/50 bg-amber-500/15 text-amber-800 dark:border-amber-500/50 dark:bg-amber-500/15 dark:text-amber-400',
+                                )}
+                              >
+                                {item.status === 'overdue' ? 'Terlambat' : 'Segera'}
+                              </Badge>
+                            )}
                           </span>
-                        </span>
-                        <span className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                          {formatDeadline(item.dueDate, new Date())}
-                          {item.status !== 'none' && (
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                'font-medium',
-                                item.status === 'overdue' &&
-                                  'border-red-600/50 bg-red-600/10 text-red-800 dark:border-red-500/50 dark:bg-red-500/15 dark:text-red-400',
-                                item.status === 'soon' &&
-                                  'border-amber-600/50 bg-amber-500/15 text-amber-800 dark:border-amber-500/50 dark:bg-amber-500/15 dark:text-amber-400',
-                              )}
-                            >
-                              {item.status === 'overdue' ? 'Terlambat' : 'Segera'}
-                            </Badge>
-                          )}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="flex flex-col items-center justify-center gap-3 rounded-[16px] border border-border bg-secondary/35 p-4">
+                <h3 className="font-heading text-sm font-semibold">Progres Tim</h3>
+                <ProgressRing
+                  percentDone={data.summary.percentDone}
+                  done={data.summary.done}
+                  total={data.summary.total}
+                />
+              </div>
             </div>
           </div>
         ) : null}

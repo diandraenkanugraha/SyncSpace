@@ -165,8 +165,8 @@ export function TaskFilterBar({
             value={filter.column ?? ALL}
             onValueChange={(value) => update({ column: fromSelect(value) })}
           >
-            <SelectTrigger id="task-filter-column" className="h-10! w-full">
-              <SelectValue />
+            <SelectTrigger id="task-filter-column" className="h-10 w-full rounded-full bg-secondary px-3">
+              <SelectValue placeholder="Semua status" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>Semua status</SelectItem>
@@ -184,8 +184,8 @@ export function TaskFilterBar({
             value={filter.label ?? ALL}
             onValueChange={(value) => update({ label: fromSelect(value) })}
           >
-            <SelectTrigger id="task-filter-label" className="h-10! w-full">
-              <SelectValue />
+            <SelectTrigger id="task-filter-label" className="h-10 w-full rounded-full bg-secondary px-3">
+              <SelectValue placeholder="Semua label" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>Semua label</SelectItem>
@@ -203,8 +203,8 @@ export function TaskFilterBar({
             value={filter.priority ?? ALL}
             onValueChange={(value) => update({ priority: fromSelect(value) })}
           >
-            <SelectTrigger id="task-filter-priority" className="h-10! w-full">
-              <SelectValue />
+            <SelectTrigger id="task-filter-priority" className="h-10 w-full rounded-full bg-secondary px-3">
+              <SelectValue placeholder="Semua prioritas" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>Semua prioritas</SelectItem>
@@ -222,8 +222,8 @@ export function TaskFilterBar({
             value={filter.due ?? ALL}
             onValueChange={(value) => update({ due: fromDueSelect(value) })}
           >
-            <SelectTrigger id="task-filter-due" className="h-10! w-full">
-              <SelectValue />
+            <SelectTrigger id="task-filter-due" className="h-10 w-full rounded-full bg-secondary px-3">
+              <SelectValue placeholder="Semua" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>Semua</SelectItem>
@@ -241,8 +241,8 @@ export function TaskFilterBar({
             value={filter.assignee ?? ALL}
             onValueChange={(value) => update({ assignee: fromSelect(value) })}
           >
-            <SelectTrigger id="task-filter-assignee" className="h-10! w-full">
-              <SelectValue />
+            <SelectTrigger id="task-filter-assignee" className="h-10 w-full rounded-full bg-secondary px-3">
+              <SelectValue placeholder="Semua assignee" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>Semua assignee</SelectItem>

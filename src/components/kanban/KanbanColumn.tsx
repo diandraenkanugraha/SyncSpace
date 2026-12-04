@@ -131,8 +131,8 @@ export function KanbanColumn({
   return (
     <div
       className={cn(
-        'flex flex-col min-w-72 w-72 sm:w-80 shrink-0 rounded-xl border border-border bg-card/60 p-3 shadow-xs max-h-[calc(100vh-12rem)] motion-safe:transition-colors',
-        isOver && 'border-primary/50 bg-primary/5', // highlight saat disorot
+        'flex flex-col min-w-72 w-72 sm:w-80 shrink-0 rounded-[18px] border border-border bg-secondary/70 p-3 shadow-xs max-h-[calc(100vh-12rem)] motion-safe:transition-colors',
+        isOver && 'border-primary/50 bg-primary/5',
       )}
       ref={setDroppableRef}
     >

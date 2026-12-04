@@ -255,6 +255,7 @@ function TaskForm({
               disabled={saving}
               required
               autoFocus
+              className="rounded-full pl-4"
             />
           </div>
 
@@ -262,7 +263,7 @@ function TaskForm({
           <div className="grid gap-1.5">
             <Label htmlFor="task-column" className="text-sm">Status / Kolom</Label>
             <Select value={columnId} onValueChange={setColumnId} disabled={saving}>
-              <SelectTrigger id="task-column" className="h-10! w-full">
+              <SelectTrigger id="task-column" className="h-10 w-full rounded-full bg-secondary px-3">
                 <SelectValue placeholder="Pilih kolom" />
               </SelectTrigger>
               <SelectContent>
@@ -280,7 +281,7 @@ function TaskForm({
             <div className="grid gap-1.5">
               <Label htmlFor="task-priority" className="text-sm">Prioritas</Label>
               <Select value={priority} onValueChange={setPriority} disabled={saving}>
-                <SelectTrigger id="task-priority" className="h-10! w-full">
+                <SelectTrigger id="task-priority" className="h-10 w-full rounded-full bg-secondary px-3">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -296,7 +297,7 @@ function TaskForm({
             <div className="grid gap-1.5">
               <Label htmlFor="task-assignee" className="text-sm">Assignee</Label>
               <Select value={assigneeId} onValueChange={setAssigneeId} disabled={saving}>
-                <SelectTrigger id="task-assignee" className="h-10! w-full">
+                <SelectTrigger id="task-assignee" className="h-10 w-full rounded-full bg-secondary px-3">
                   <SelectValue placeholder="Pilih anggota" />
                 </SelectTrigger>
                 <SelectContent>
@@ -345,7 +346,7 @@ function TaskForm({
                     onChange={(e) => setDueDateDate(e.target.value)}
                     disabled={saving}
                     required={hasDeadline}
-                    className="h-10 text-sm"
+                    className="h-10 text-sm rounded-full pl-4"
                   />
                 </div>
                 <div>
@@ -354,7 +355,7 @@ function TaskForm({
                     value={dueDateTime}
                     onChange={(e) => setDueDateTime(e.target.value)}
                     disabled={saving}
-                    className="h-10 text-sm"
+                    className="h-10 text-sm rounded-full pl-4"
                   />
                 </div>
               </div>

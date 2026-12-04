@@ -338,7 +338,7 @@ export function DocumentEditor({
         </div>
 
         <form onSubmit={handleSave}>
-          <Card>
+          <Card className="rounded-[18px]">
             <CardHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle className="flex items-center gap-2 text-xl font-heading font-semibold">
@@ -371,7 +371,7 @@ export function DocumentEditor({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={TITLE_MAX}
-                  className="h-12 text-lg font-heading font-semibold"
+                  className="h-12 text-lg font-heading font-semibold rounded-full pl-4"
                   disabled={saving}
                   required
                 />
@@ -385,7 +385,7 @@ export function DocumentEditor({
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   maxLength={CATEGORY_MAX}
-                  className="h-10"
+                  className="h-10 rounded-full pl-4"
                   disabled={saving}
                 />
                 <p className="text-xs text-muted-foreground">Maksimal 40 karakter.</p>
@@ -399,7 +399,7 @@ export function DocumentEditor({
                   onChange={(e) => setContent(e.target.value)}
                   maxLength={CONTENT_MAX}
                   rows={14}
-                  className="min-h-[50vh] field-sizing-fixed resize-y text-sm leading-relaxed"
+                  className="min-h-[50vh] field-sizing-fixed resize-y text-sm leading-relaxed rounded-xl"
                   disabled={saving}
                 />
                 <p className="text-right text-xs font-mono tabular-nums text-muted-foreground">

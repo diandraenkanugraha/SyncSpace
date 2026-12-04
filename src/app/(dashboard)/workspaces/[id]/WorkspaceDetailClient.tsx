@@ -384,7 +384,7 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
         </nav>
 
         {/* Info & Aksi Workspace */}
-        <Card>
+        <Card className="relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[image:var(--brand-gradient)]">
           <CardHeader>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 flex-1 space-y-2">
@@ -449,7 +449,7 @@ export function WorkspaceDetailClient({ workspaceId, currentUserId }: WorkspaceD
         <WorkspaceAnalyticsPanel workspaceId={workspaceId} />
 
         {/* Daftar Anggota */}
-        <Card>
+        <Card className="relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[image:var(--brand-gradient)]">
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
               <CardTitle>

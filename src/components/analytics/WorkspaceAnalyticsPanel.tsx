@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatSummaryCards } from '@/components/analytics/StatSummaryCards';
+import { ProgressRing } from '@/components/analytics/ProgressRing';
 import { TasksByColumnChart } from '@/components/analytics/TasksByColumnChart';
 import { analyticsErrorMessage, formatAnalyticsCount } from '@/lib/utils/analyticsUi';
 import type { WorkspaceAnalytics } from '@/services/AnalyticsService';
@@ -94,7 +95,7 @@ export function WorkspaceAnalyticsPanel({ workspaceId }: WorkspaceAnalyticsPanel
   }
 
   return (
-    <Card>
+    <Card className="relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[image:var(--brand-gradient)]">
       <CardHeader className="space-y-1">
         <CardTitle>
           <h2 className="font-heading flex items-center gap-2 text-lg font-semibold">
@@ -138,37 +139,74 @@ export function WorkspaceAnalyticsPanel({ workspaceId }: WorkspaceAnalyticsPanel
             <StatSummaryCards summary={data.summary} />
 
             {data.summary.total === 0 && (
-              <p className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+              <p className="rounded-xl border border-dashed border-border bg-secondary/25 p-4 text-center text-xs text-muted-foreground">
                 Belum ada task di workspace ini.
               </p>
             )}
 
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold">Jumlah task per kolom</h3>
-              {data.tasksByColumn.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                  Belum ada kolom.
-                </p>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {data.tasksByColumn.map((item) => (
-                    <li
-                      key={item.name}
-                      className="flex items-center justify-between gap-3 py-2"
-                    >
-                      <span className="min-w-0 break-words text-xs">{item.name}</span>
-                      <span className="shrink-0 font-mono text-xs font-medium tabular-nums">
-                        {formatAnalyticsCount(item.count)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+              <div className="space-y-3 rounded-[16px] border border-border bg-secondary/35 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-heading text-sm font-semibold">Distribusi Task per Kolom</h3>
+                  <span className="text-xs text-muted-foreground">
+                    {formatAnalyticsCount(data.tasksByColumn.length)} kolom
+                  </span>
+                </div>
+                {data.tasksByColumn.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border bg-card/60 p-6 text-center text-xs text-muted-foreground">
+                    Belum ada kolom.
+                  </p>
+                ) : (
+                  <div className="rounded-xl border border-border bg-card p-3">
+                    <TasksByColumnChart data={data.tasksByColumn} />
+                  </div>
+                )}
+              </div>
 
-            {data.tasksByColumn.length > 0 && (
-              <TasksByColumnChart data={data.tasksByColumn} />
-            )}
+              <div className="flex flex-col justify-between gap-4 rounded-[16px] border border-border bg-secondary/35 p-4">
+                <div className="flex flex-col items-center gap-3">
+                  <h3 className="font-heading text-sm font-semibold">Ringkasan Progres</h3>
+                  <ProgressRing
+                    percentDone={data.summary.percentDone}
+                    done={data.summary.done}
+                    total={data.summary.total}
+                    size={120}
+                  />
+                </div>
+
+                {data.tasksByColumn.length > 0 && (
+                  <ul className="divide-y divide-border rounded-xl border border-border bg-card px-3">
+                    {data.tasksByColumn.map((item) => {
+                      const share =
+                        data.summary.total > 0
+                          ? Math.round((item.count / data.summary.total) * 100)
+                          : 0;
+                      return (
+                        <li
+                          key={item.name}
+                          className="flex items-center justify-between gap-3 py-2"
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <span className="block break-words text-xs font-medium text-foreground">
+                              {item.name}
+                            </span>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                              <div
+                                className="h-full rounded-full bg-[image:var(--brand-gradient)]"
+                                style={{ width: `${share}%` }}
+                              />
+                            </div>
+                          </div>
+                          <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-foreground">
+                            {formatAnalyticsCount(item.count)}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </div>
           </div>
         ) : null}
       </CardContent>

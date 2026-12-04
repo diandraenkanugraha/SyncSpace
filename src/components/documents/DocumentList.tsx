@@ -269,7 +269,7 @@ export function DocumentList({ workspaceId }: DocumentListProps) {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   maxLength={100}
-                  className="h-10"
+                  className="h-10 rounded-full pl-4"
                 />
               </div>
               <div className="grid min-w-0 gap-2">
@@ -277,7 +277,7 @@ export function DocumentList({ workspaceId }: DocumentListProps) {
                 <Select value={category} onValueChange={setCategory}>
                   <SelectTrigger
                     id="document-category-filter"
-                    className="h-10! w-full"
+                    className="h-10 w-full rounded-full bg-secondary px-3"
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -360,7 +360,7 @@ export function DocumentList({ workspaceId }: DocumentListProps) {
                   <li key={item.id}>
                     <Link
                       href={`/workspaces/${workspaceId}/documents/${item.id}`}
-                      className="block min-h-10 rounded-lg border border-border bg-card p-3.5 motion-safe:transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="block min-h-10 rounded-[18px] border border-border bg-card p-3.5 motion-safe:transition-colors hover:border-primary/60 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <span className="min-w-0 break-words text-sm font-semibold text-foreground">

@@ -10,9 +10,12 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTheme } from 'next-themes';
+import { toast } from 'sonner';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Notification03Icon } from '@hugeicons/core-free-icons';
 import { LogoutButton } from '@/components/layout/LogoutButton';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { NOTIFICATIONS_CHANGED_EVENT } from '@/lib/utils/notificationEvents';
 import { cn } from '@/lib/utils';
 
@@ -36,7 +39,30 @@ function NotificationsLink({ unreadCount }: { unreadCount: number }) {
 
 export function DashboardHeader() {
   const pathname = usePathname();
+  const { setTheme } = useTheme();
   const [unreadCount, setUnreadCount] = useState(0);
+  const [savingTheme, setSavingTheme] = useState(false);
+
+  async function handleSelectTheme(nextTheme: 'light' | 'dark') {
+    setSavingTheme(true);
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ themePreference: nextTheme }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: { message?: string } };
+      if (!res.ok || !json.ok) {
+        toast.error(json.error?.message ?? 'Gagal menyimpan tema. Silakan coba lagi.');
+        return;
+      }
+      setTheme(nextTheme);
+    } catch {
+      toast.error('Terjadi kesalahan jaringan saat menyimpan tema.');
+    } finally {
+      setSavingTheme(false);
+    }
+  }
 
   useEffect(() => {
     let ignore = false;
@@ -76,13 +102,18 @@ export function DashboardHeader() {
         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-6">
           <div className="flex items-center justify-between gap-2 sm:justify-start">
             <Link
-              href="/dashboard"
+              href="/"
+              aria-label="SyncSpace, kembali ke halaman utama"
               className="flex min-h-10 items-center gap-2 rounded-md font-heading text-lg font-bold tracking-tight text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
+              <span className="relative inline-flex size-8 items-center justify-center rounded-md bg-[image:var(--brand-gradient)] text-white font-heading text-sm font-bold shrink-0">
+                S
+              </span>
               SyncSpace
             </Link>
             <div className="sm:hidden flex items-center gap-1">
               <NotificationsLink unreadCount={unreadCount} />
+              <ThemeToggle onSelectTheme={handleSelectTheme} disabled={savingTheme} />
               <LogoutButton />
             </div>
           </div>
@@ -94,9 +125,9 @@ export function DashboardHeader() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    'flex min-h-10 items-center justify-center rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'flex min-h-10 items-center justify-center rounded-full px-4 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isActive
-                      ? 'bg-muted text-foreground'
+                      ? 'bg-[image:var(--brand-gradient)] text-white shadow-sm'
                       : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                   )}
                 >
@@ -108,6 +139,7 @@ export function DashboardHeader() {
         </div>
         <div className="hidden sm:flex items-center gap-2">
           <NotificationsLink unreadCount={unreadCount} />
+          <ThemeToggle onSelectTheme={handleSelectTheme} disabled={savingTheme} />
           <LogoutButton />
         </div>
       </div>

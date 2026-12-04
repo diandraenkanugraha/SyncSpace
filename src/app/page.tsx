@@ -4,6 +4,7 @@
  */
 
 import Link from 'next/link';
+import { getSession } from '@/lib/supabase/session';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Analytics01Icon,
@@ -16,6 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
 import { KanbanMockup } from '@/components/landing/KanbanMockup';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 
 const features = [
   {
@@ -74,7 +76,10 @@ const steps = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const session = await getSession();
+  const isLoggedIn = Boolean(session);
+
   return (
     <>
       <a
@@ -84,22 +89,67 @@ export default function Home() {
         Lewati ke konten
       </a>
 
-      <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <div
+        className="flex min-h-screen flex-col text-foreground relative overflow-hidden"
+        style={{
+          background: 'radial-gradient(1000px 500px at 50% -10%, var(--accent), transparent), var(--background)',
+        }}
+      >
+        {/* 2 orb blur dekoratif */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        >
+          <div
+            className="absolute rounded-full opacity-35 blur-[90px] motion-safe:animate-orb-float"
+            style={{
+              width: '420px',
+              height: '420px',
+              background: 'var(--primary)',
+              top: '-80px',
+              left: '-100px',
+            }}
+          />
+          <div
+            className="absolute rounded-full opacity-30 blur-[90px] motion-safe:animate-orb-float"
+            style={{
+              width: '380px',
+              height: '380px',
+              background: 'var(--chart-4)',
+              bottom: '200px',
+              right: '-120px',
+              animationDelay: '-4s',
+            }}
+          />
+        </div>
+
         <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur">
           <div className="mx-auto flex min-h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
             <Link
               href="/"
-              className="inline-flex min-h-10 items-center rounded-md font-heading text-lg font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="inline-flex min-h-10 items-center gap-2 rounded-md font-heading text-lg font-bold tracking-tight text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-[image:var(--brand-gradient)] font-heading text-sm font-bold text-white">
+                S
+              </span>
               SyncSpace
             </Link>
             <nav aria-label="Navigasi utama" className="flex items-center gap-2">
-              <Button asChild variant="ghost">
-                <Link href="/login">Masuk</Link>
-              </Button>
-              <Button asChild>
-                <Link href="/register">Daftar</Link>
-              </Button>
+              <ThemeToggle />
+              {isLoggedIn ? (
+                <Button asChild>
+                  <Link href="/dashboard">Buka Dashboard</Link>
+                </Button>
+              ) : (
+                <>
+                  <Button asChild variant="ghost">
+                    <Link href="/login">Masuk</Link>
+                  </Button>
+                  <Button asChild>
+                    <Link href="/register">Daftar</Link>
+                  </Button>
+                </>
+              )}
             </nav>
           </div>
         </header>
@@ -107,7 +157,7 @@ export default function Home() {
         <main id="konten" className="flex-1">
           <section
             aria-labelledby="hero-judul"
-            className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
+            className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24 relative z-10"
           >
             <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
               <div>
@@ -119,29 +169,47 @@ export default function Home() {
                   id="hero-judul"
                   className="font-heading text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl"
                 >
-                  One Space. Every Idea. Every Task.
+                  One Space.{' '}
+                  <span className="bg-[image:var(--brand-gradient)] bg-clip-text text-transparent">
+                    Every Idea. Every Task.
+                  </span>
                 </h1>
                 <p className="mt-4 max-w-xl text-base text-muted-foreground sm:text-lg">
                   Kelola workspace tim, papan Kanban, dokumen, dan deadline dalam
                   satu tempat yang tenang dan fokus.
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3">
-                  <Button asChild size="lg">
-                    <Link href="/register">Daftar Gratis</Link>
-                  </Button>
-                  <Button asChild size="lg" variant="outline">
-                    <Link href="/login">Masuk</Link>
-                  </Button>
+                  {isLoggedIn ? (
+                    <>
+                      <Button asChild size="lg">
+                        <Link href="/dashboard">Buka Dashboard</Link>
+                      </Button>
+                      <Button asChild size="lg" variant="outline">
+                        <Link href="/workspaces">Lihat Workspace</Link>
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button asChild size="lg">
+                        <Link href="/register">Daftar Gratis</Link>
+                      </Button>
+                      <Button asChild size="lg" variant="outline">
+                        <Link href="/login">Masuk</Link>
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
-              <KanbanMockup />
+              <div className="motion-safe:animate-bob">
+                <KanbanMockup />
+              </div>
             </div>
           </section>
 
           <section
             id="fitur"
             aria-labelledby="fitur-judul"
-            className="border-y border-border bg-muted/30"
+            className="border-y border-border bg-muted/30 relative z-10"
           >
             <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
               <h2
@@ -157,7 +225,9 @@ export default function Home() {
               <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {features.map((feature) => (
                   <li key={feature.title}>
-                    <Card className="h-full">
+                    <Card
+                      className="h-full transition-colors duration-200 hover:border-primary motion-reduce:transition-none"
+                    >
                       <CardHeader>
                         <span className="mb-1 inline-flex size-10 items-center justify-center rounded-md bg-primary/10 text-primary">
                           <HugeiconsIcon
@@ -183,7 +253,7 @@ export default function Home() {
           <section
             id="cara-kerja"
             aria-labelledby="cara-kerja-judul"
-            className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
+            className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24 relative z-10"
           >
             <h2
               id="cara-kerja-judul"
@@ -213,7 +283,7 @@ export default function Home() {
 
           <section
             aria-labelledby="cta-judul"
-            className="border-y border-border bg-primary/5"
+            className="border-y border-border bg-primary/5 relative z-10"
           >
             <div className="mx-auto flex w-full max-w-6xl flex-col items-start justify-between gap-6 px-4 py-16 sm:flex-row sm:items-center sm:px-6 sm:py-20">
               <div>
@@ -228,13 +298,15 @@ export default function Home() {
                 </p>
               </div>
               <Button asChild size="lg">
-                <Link href="/register">Daftar Gratis</Link>
+                <Link href={isLoggedIn ? '/dashboard' : '/register'}>
+                  {isLoggedIn ? 'Buka Dashboard' : 'Daftar Gratis'}
+                </Link>
               </Button>
             </div>
           </section>
         </main>
 
-        <footer className="border-t border-border">
+        <footer className="border-t border-border relative z-10">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div>
               <p className="font-heading text-base font-semibold">SyncSpace</p>

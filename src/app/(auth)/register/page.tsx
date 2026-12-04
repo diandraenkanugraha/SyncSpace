@@ -2,11 +2,12 @@
  * Halaman /register (M1): form nama, email, password, validasi sisi klien
  * dengan zod, toast sukses/gagal. Setelah sukses sesi langsung aktif
  * (Confirm email dimatikan) dan pengguna diarahkan ke /dashboard. PRD US-A1.
+ * M8 UI: input rounded-full, tombol submit pill gradasi, AuthShell dengan pill tabs.
  */
+
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
@@ -71,69 +72,70 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthShell>
-      <Card className="w-full">
+    <AuthShell activeTab="register">
+      <Card className="w-full sm:min-h-[420px] flex flex-col">
         <CardHeader className="gap-1.5">
           <h1 className="font-heading text-2xl font-semibold tracking-tight">
             Daftar SyncSpace
           </h1>
-          <CardDescription className="text-sm">
+          <CardDescription className="min-h-10 text-sm">
             Buat akun baru. Profil dan Workspace Pribadi dibuat otomatis.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="displayName">Nama tampilan</Label>
-              <Input
-                id="displayName"
-                type="text"
-                autoComplete="name"
-                required
-                maxLength={60}
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Nama Anda"
-              />
+        <CardContent className="flex-1 flex flex-col">
+          <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between gap-5">
+            <div className="grid gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="displayName">Nama tampilan</Label>
+                <Input
+                  id="displayName"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  maxLength={60}
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Nama Anda"
+                  className="rounded-full"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nama@example.com"
+                  className="rounded-full"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Minimal 8 karakter"
+                  className="rounded-full"
+                />
+              </div>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@example.com"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimal 8 karakter"
-              />
-            </div>
-            <Button type="submit" size="lg" disabled={submitting} className="w-full">
+            <Button
+              type="submit"
+              size="lg"
+              disabled={submitting}
+              className="w-full rounded-full bg-[image:var(--brand-gradient)] hover:opacity-90 text-white shadow-[0_4px_14px_rgba(91,75,231,0.4)] transition-opacity duration-200 motion-reduce:transition-none"
+            >
               {submitting ? 'Memproses…' : 'Daftar'}
             </Button>
           </form>
-          <p className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
-            Sudah punya akun?{' '}
-            <Link
-              href="/login"
-              className="-mx-1 inline-flex min-h-10 items-center rounded-sm px-1 align-middle font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            >
-              Login
-            </Link>
-          </p>
         </CardContent>
       </Card>
     </AuthShell>

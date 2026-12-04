@@ -12,7 +12,6 @@ import { ProfileService } from '@/services/ProfileService';
 import { SupabaseProfileRepository } from '@/repositories/supabase/SupabaseProfileRepository';
 import { createClient } from '@/lib/supabase/server';
 import { ThemeSync } from '@/components/providers/ThemeSync';
-import { LogoutButton } from '@/components/layout/LogoutButton';
 import { DashboardOverview } from '@/components/analytics/DashboardOverview';
 import { Button } from '@/components/ui/button';
 
@@ -50,7 +49,6 @@ export default async function DashboardPage() {
             <Button asChild size="lg">
               <Link href="/workspaces">Buka Workspace</Link>
             </Button>
-            <LogoutButton />
           </div>
         </div>
         <DashboardOverview />

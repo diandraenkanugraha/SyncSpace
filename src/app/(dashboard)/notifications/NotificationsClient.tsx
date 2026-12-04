@@ -150,10 +150,10 @@ export function NotificationsClient() {
         </div>
 
         {loading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-16 w-full rounded-lg" />
-            <Skeleton className="h-16 w-full rounded-lg" />
-            <Skeleton className="h-16 w-full rounded-lg" />
+          <div className="space-y-2.5">
+            <Skeleton className="h-16 w-full rounded-[18px]" />
+            <Skeleton className="h-16 w-full rounded-[18px]" />
+            <Skeleton className="h-16 w-full rounded-[18px]" />
           </div>
         ) : loadFailed ? (
           <Card className="p-8 text-center">
@@ -187,8 +187,8 @@ export function NotificationsClient() {
                   key={notification.id}
                   className={
                     notification.isRead
-                      ? 'flex flex-col gap-2 rounded-lg border border-border bg-card/40 p-3.5 sm:flex-row sm:items-center sm:justify-between'
-                      : 'flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3.5 sm:flex-row sm:items-center sm:justify-between'
+                      ? 'flex flex-col gap-2 rounded-[18px] border border-border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between'
+                      : 'flex flex-col gap-2 rounded-[18px] border border-primary/40 bg-accent/60 border-l-4 border-l-primary p-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between'
                   }
                 >
                   <button
@@ -205,7 +205,7 @@ export function NotificationsClient() {
                     <div className="flex flex-wrap items-center gap-2">
                       {!notification.isRead && (
                         <span
-                          className="size-2 rounded-full bg-primary shrink-0"
+                          className="size-2 rounded-full bg-primary shrink-0 motion-safe:animate-pulse"
                           aria-hidden="true"
                         />
                       )}

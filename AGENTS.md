@@ -19,7 +19,7 @@ Proyek: SyncSpace (Next.js + TypeScript + Supabase), tugas UAS PBO. Acuan utama:
 | Polesan gaya UI M8 | lihat tabel "Status Terkini (M8 UI)" di bawah | sesuai UI_PLAN.md | Hanya gaya |
 
 Log:
-- (kosong)
+- 2026-12-04 | agy + opencode + copilot | Integrasi tema & gaya visual `D:\syncspace\ui_buatanTeman` ke layer presentasional (`globals.css`, `layout.tsx`, `ThemeToggle.tsx`, `components/ui/*`, Landing, Auth, DashboardHeader, Dashboard, Workspaces, Kanban, Documents, Notifications, Settings) | `npm run lint`, `npm test` (659/659), `npm run build` hijau; 0 perubahan domain/API/ERD.
 
 ## Status Terkini (M8 UI)
 Acuan: `docs/ui/UI_PLAN.md`. Perbarui baris tahap terkait setiap selesai bekerja.

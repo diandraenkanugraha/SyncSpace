@@ -261,9 +261,9 @@ export default function WorkspacesPage() {
               <Link
                 key={ws.id}
                 href={`/workspaces/${ws.id}`}
-                className="group block rounded-lg hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform motion-safe:duration-150"
+                className="group block rounded-[18px] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform motion-safe:duration-150"
               >
-                <Card className="flex h-full flex-col justify-between motion-safe:transition-colors group-hover:ring-primary/50">
+                <Card className="relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[image:var(--brand-gradient)] flex h-full flex-col justify-between motion-safe:transition-colors group-hover:border-primary">
                   <CardHeader>
                     <div className="flex items-start justify-between gap-2">
                       <CardTitle className="line-clamp-1 text-base font-semibold group-hover:text-primary motion-safe:transition-colors">

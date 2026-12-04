@@ -46,35 +46,41 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --shadow-card: var(--shadow-card);
+  --animate-orb-float: orb-float 12s ease-in-out infinite alternate;
+  --animate-bob: bob 5s ease-in-out infinite alternate;
 }
 
 :root {
-  --background: oklch(0.985 0.004 95);
-  --foreground: oklch(0.16 0.01 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.16 0.01 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.16 0.01 265);
-  --primary: oklch(0.50 0.19 270);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.955 0.006 265);
-  --secondary-foreground: oklch(0.205 0.015 265);
-  --muted: oklch(0.955 0.006 265);
-  --muted-foreground: oklch(0.45 0.015 265);
-  --accent: oklch(0.95 0.012 270);
-  --accent-foreground: oklch(0.205 0.015 265);
-  --destructive: oklch(0.55 0.22 27);
-  --border: oklch(0.89 0.008 265);
-  --input: oklch(0.86 0.01 265);
-  --ring: var(--primary);
-  --chart-1: oklch(0.50 0.19 270);
-  --chart-2: oklch(0.54 0.14 180);
-  --chart-3: oklch(0.58 0.15 250);
-  --chart-4: oklch(0.60 0.12 195);
-  --chart-5: oklch(0.45 0.16 285);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.98 0.004 95);
-  --sidebar-foreground: oklch(0.16 0.01 265);
+  --background: #f1f2fa;
+  --foreground: #14122b;
+  --card: #ffffff;
+  --card-foreground: #14122b;
+  --popover: #ffffff;
+  --popover-foreground: #14122b;
+  --primary: #5b4be7;
+  --primary-foreground: #ffffff;
+  --secondary: #eceefa;
+  --secondary-foreground: #14122b;
+  --muted: #eceefa;
+  --muted-foreground: #565375;
+  --accent: #ebe8ff;
+  --accent-foreground: #2c217d;
+  --destructive: #c92a32;
+  --border: #dfe1f2;
+  --input: #d5d8ee;
+  --ring: #5b4be7;
+  --chart-1: #5b4be7;
+  --chart-2: #12906f;
+  --chart-3: #2a71e6;
+  --chart-4: #7a5af8;
+  --chart-5: #4338ca;
+  --radius: 1.125rem;
+  --brand-gradient: linear-gradient(135deg, #5e4ce8 0%, #2a71e6 100%);
+  --auth-gradient: linear-gradient(135deg, #8fb0ff 0%, #a9c1ff 38%, #7db8ff 62%, #c3b8ff 100%);
+  --shadow-card: 0 12px 32px rgba(60, 50, 140, 0.08);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #14122b;
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--accent);
@@ -84,29 +90,32 @@
 }
 
 .dark {
-  --background: oklch(0.16 0.005 265);
-  --foreground: oklch(0.96 0.005 265);
-  --card: oklch(0.205 0.008 265);
-  --card-foreground: oklch(0.96 0.005 265);
-  --popover: oklch(0.205 0.008 265);
-  --popover-foreground: oklch(0.96 0.005 265);
-  --primary: oklch(0.74 0.14 275);
-  --primary-foreground: oklch(0.16 0.01 270);
-  --secondary: oklch(0.26 0.01 265);
-  --secondary-foreground: oklch(0.96 0.005 265);
-  --muted: oklch(0.26 0.01 265);
-  --muted-foreground: oklch(0.74 0.01 265);
-  --accent: oklch(0.28 0.02 270);
-  --accent-foreground: oklch(0.96 0.005 265);
-  --destructive: oklch(0.70 0.19 22);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: var(--primary);
-  --chart-1: oklch(0.74 0.14 275);
-  --chart-2: oklch(0.72 0.13 180);
-  --chart-3: oklch(0.76 0.12 250);
-  --chart-4: oklch(0.68 0.11 195);
-  --chart-5: oklch(0.66 0.14 285);
+  --background: #0a0912;
+  --foreground: #f2f0ff;
+  --card: #14122a;
+  --card-foreground: #f2f0ff;
+  --popover: #14122a;
+  --popover-foreground: #f2f0ff;
+  --primary: #8f82ff;
+  --primary-foreground: #0a0912;
+  --secondary: #1d1a3a;
+  --secondary-foreground: #f2f0ff;
+  --muted: #1d1a3a;
+  --muted-foreground: #a8a5c6;
+  --accent: #272250;
+  --accent-foreground: #f2f0ff;
+  --destructive: #ff7a7f;
+  --border: #2b284d;
+  --input: #36325f;
+  --ring: #8f82ff;
+  --chart-1: #8f82ff;
+  --chart-2: #3ddbb0;
+  --chart-3: #5aa2ff;
+  --chart-4: #a799ff;
+  --chart-5: #78b3ff;
+  --brand-gradient: linear-gradient(135deg, #5e4ce8 0%, #2a71e6 100%);
+  --auth-gradient: linear-gradient(135deg, #2b2a78 0%, #4a2a86 50%, #1c4f93 100%);
+  --shadow-card: 0 14px 36px rgba(0, 0, 0, 0.45);
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -115,6 +124,28 @@
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
+}
+
+@keyframes orb-float {
+  to {
+    transform: translate(-48px, 40px) scale(1.12);
+  }
+}
+
+@keyframes bob {
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @layer base {

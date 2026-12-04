@@ -484,7 +484,7 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
           {/* Kolom skeleton */}
           <div className="flex gap-4 overflow-x-auto pt-2 pb-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="min-w-72 w-72 sm:w-80 shrink-0 space-y-3 p-3 border border-border rounded-xl bg-card/60">
+              <div key={i} className="min-w-72 w-72 sm:w-80 shrink-0 space-y-3 p-3 border border-border rounded-[18px] bg-secondary/70">
                 <Skeleton className="h-6 w-32" />
                 <Skeleton className="h-20 w-full" />
                 <Skeleton className="h-20 w-full" />
@@ -500,7 +500,7 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
     return (
       <main className="min-h-screen px-4 sm:px-6 py-8">
         <div className="mx-auto w-full max-w-xl text-center">
-          <Card className="p-8 space-y-4">
+          <Card className="rounded-[18px] p-8 space-y-4">
             <h2 className="text-xl font-heading font-semibold">Board Tidak Ditemukan</h2>
             <p className="text-sm text-muted-foreground">
               Papan Kanban tidak ditemukan atau Anda tidak memiliki akses ke ruang kerja ini.
@@ -530,7 +530,7 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
     >
       {/* Indikator halus saat move berlangsung */}
       {isMoving && (
-        <div className="fixed top-4 right-4 z-50 px-3 py-2 text-xs font-medium bg-primary text-primary-foreground rounded-lg shadow-lg motion-safe:animate-pulse">
+        <div className="fixed top-4 right-4 z-50 px-3 py-2 text-xs font-medium bg-primary text-primary-foreground rounded-xl shadow-lg motion-safe:animate-pulse">
           Menyimpan posisi...
         </div>
       )}
@@ -629,7 +629,7 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
               </div>
             )}
             {sortedColumns.length === 0 ? (
-              <Card className="p-8 text-center max-w-md mx-auto my-8 space-y-4">
+              <Card className="rounded-[18px] p-8 text-center max-w-md mx-auto my-8 space-y-4">
                 <p className="text-sm text-muted-foreground">Papan board ini belum memiliki kolom.</p>
                 {canManageBoard && (
                   <Button

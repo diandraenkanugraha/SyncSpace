@@ -58,7 +58,7 @@ export function TaskCard({ task, labels, isDone, onClick }: TaskCardProps) {
           onClick();
         }
       }}
-      className="p-3 cursor-pointer select-none space-y-2.5 motion-safe:transition-colors motion-safe:transition-shadow hover:border-primary/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="p-3 cursor-pointer select-none space-y-2.5 motion-safe:transition-colors motion-safe:transition-shadow hover:border-primary/60 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {/* Label Chips */}
       {taskLabels.length > 0 && (
