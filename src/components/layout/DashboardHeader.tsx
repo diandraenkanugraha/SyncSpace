@@ -26,7 +26,7 @@ function NotificationsLink({ unreadCount }: { unreadCount: number }) {
     >
       <HugeiconsIcon icon={Notification03Icon} className="size-5" />
       {unreadCount > 0 && (
-        <span className="absolute right-0 top-0 min-w-[18px] rounded-full bg-destructive dark:bg-red-700 px-1 text-center text-[10px] font-semibold leading-[18px] text-white">
+        <span className="absolute right-0 top-0 h-5 min-w-5 rounded-full bg-destructive px-1 text-center text-xs font-semibold leading-5 text-white dark:bg-red-700">
           {unreadCount > 99 ? '99+' : unreadCount}
         </span>
       )}
@@ -72,12 +72,12 @@ export function DashboardHeader() {
 
   return (
     <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
-      <div className="mx-auto flex flex-col gap-1.5 px-4 py-2 sm:h-14 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-0 w-full max-w-6xl">
+      <div className="mx-auto flex min-h-14 w-full max-w-6xl flex-col gap-1.5 px-4 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-0">
         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-6">
           <div className="flex items-center justify-between gap-2 sm:justify-start">
             <Link
               href="/dashboard"
-              className="flex items-center gap-2 font-bold text-lg text-primary tracking-tight min-h-[40px] sm:min-h-0 outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+              className="flex min-h-10 items-center gap-2 rounded-md font-heading text-lg font-bold tracking-tight text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               SyncSpace
             </Link>
@@ -94,7 +94,7 @@ export function DashboardHeader() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    'rounded-md px-2.5 py-1.5 text-xs sm:text-sm font-medium transition-colors flex items-center min-h-[40px] sm:min-h-0 outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    'flex min-h-10 items-center justify-center rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isActive
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',

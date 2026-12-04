@@ -89,7 +89,7 @@ export default function Home() {
           <div className="mx-auto flex min-h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
             <Link
               href="/"
-              className="font-heading text-lg font-semibold tracking-tight"
+              className="inline-flex min-h-10 items-center rounded-md font-heading text-lg font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               SyncSpace
             </Link>

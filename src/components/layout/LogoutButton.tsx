@@ -50,7 +50,7 @@ export function LogoutButton({ className }: LogoutButtonProps) {
       disabled={submitting}
       data-icon="inline-start"
       aria-label="Logout"
-      className={cn('min-h-[40px] sm:min-h-0 sm:h-7', className)}
+      className={cn('min-h-10', className)}
     >
       <HugeiconsIcon icon={Logout04Icon} data-icon="inline-start" />
       {submitting ? 'Keluar…' : 'Logout'}

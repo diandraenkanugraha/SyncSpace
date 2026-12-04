@@ -30,11 +30,11 @@ Acuan: `docs/ui/UI_PLAN.md`. Perbarui baris tahap terkait setiap selesai bekerja
 | 2. Landing `/` | [x] | opencode | `src/app/page.tsx`, `src/components/landing/KanbanMockup.tsx`, `AGENTS.md` | Lanjut Tahap 3 (`opencode`): polesan gaya `/login` dan `/register` | 2026-12-04 |
 | 3. Login & Register | [x] | opencode | `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx`, `src/components/auth/AuthShell.tsx`, `AGENTS.md` | Lanjut Tahap 5 (`opencode`): polesan `/workspaces` | 2026-12-04 |
 | 4. Dashboard | [x] | opencode | `src/app/(dashboard)/dashboard/page.tsx`, `src/components/analytics/DashboardOverview.tsx`, `src/components/analytics/StatSummaryCards.tsx`, `AGENTS.md` | Lanjut Tahap 5 (`opencode`): polesan `/workspaces` | 2026-12-04 |
-| 5. Daftar Workspace | [ ] | opencode | - | Polesan `/workspaces` (empty/error/skeleton, target sentuh) | - |
+| 5. Daftar Workspace | [x] | opencode | `src/app/(dashboard)/workspaces/page.tsx`, `AGENTS.md` | Lanjut Tahap 6 (`opencode`): detail `/workspaces/[id]` | 2026-12-04 |
 | 6. Detail Workspace | [ ] | opencode | - | Polesan `/workspaces/[id]` + komponen panel/chart/activity | - |
 | 7. Board & Dialog Task | [ ] | opencode | - | Polesan `/boards/[id]` + komponen kanban (hanya gaya, jaga dnd-kit) | - |
 | 8. Dokumen | [ ] | opencode | - | Polesan `/workspaces/[id]/documents` & `[docId]` | - |
-| 9. Notifikasi, Settings, Header, Boundary | [ ] | opencode | - | Polesan `/notifications`, `/settings`, `DashboardHeader`, `loading/error/not-found` | - |
+| 9. Notifikasi, Settings, Header, Boundary | [ ] | opencode | sebagian: `src/components/layout/DashboardHeader.tsx`, `src/components/layout/LogoutButton.tsx`; tautan susulan `src/app/page.tsx`, `src/components/auth/AuthShell.tsx`, `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx` | Sebagian: header selesai; notifications/settings/boundary belum | 2026-12-04 |
 | 10. Audit akhir & verifikasi | [ ] | agy / copilot | - | Audit konsistensi, kontras canvas, 360 px, console, screenshot | - |
 
 ## Aturan Kolaborasi Multi-Agen

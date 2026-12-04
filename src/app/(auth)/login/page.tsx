@@ -150,7 +150,7 @@ function LoginForm() {
             Belum punya akun?{' '}
             <Link
               href="/register"
-              className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              className="-mx-1 inline-flex min-h-10 items-center rounded-sm px-1 align-middle font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               Daftar
             </Link>

@@ -17,7 +17,7 @@ export function AuthShell({ children }: AuthShellProps) {
         <div className="mb-6 flex flex-col items-center gap-1 text-center">
           <Link
             href="/"
-            className="rounded-sm font-heading text-xl font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="inline-flex min-h-10 items-center rounded-sm px-1 font-heading text-xl font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             SyncSpace
           </Link>
@@ -29,7 +29,7 @@ export function AuthShell({ children }: AuthShellProps) {
         <p className="mt-6 text-center text-sm text-muted-foreground">
           <Link
             href="/"
-            className="rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="-mx-2 inline-flex min-h-10 items-center rounded-sm px-2 underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             Kembali ke beranda
           </Link>
