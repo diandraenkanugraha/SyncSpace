@@ -131,23 +131,23 @@ export function KanbanColumn({
   return (
     <div
       className={cn(
-        'flex flex-col w-72 sm:w-80 shrink-0 rounded-xl border border-border bg-card/60 p-3 shadow-xs max-h-[calc(100vh-12rem)]',
+        'flex flex-col min-w-72 w-72 sm:w-80 shrink-0 rounded-xl border border-border bg-card/60 p-3 shadow-xs max-h-[calc(100vh-12rem)] motion-safe:transition-colors',
         isOver && 'border-primary/50 bg-primary/5', // highlight saat disorot
       )}
       ref={setDroppableRef}
     >
       {/* Header Kolom */}
-      <div className="flex items-center justify-between pb-2.5 border-b border-border/60">
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border/60">
         <div className="flex items-center gap-2 min-w-0">
-          <h3 className="font-semibold text-sm truncate" title={column.name}>
+          <h3 className="font-heading font-semibold text-sm truncate text-foreground" title={column.name}>
             {column.name}
           </h3>
-          <Badge variant="secondary" className="h-5 px-1.5 text-[10px] shrink-0 font-normal">
+          <Badge variant="secondary" className="h-6 px-2 text-xs font-mono tabular-nums shrink-0 font-normal">
             {tasks.length}
           </Badge>
           {column.isDone && (
-            <Badge variant="outline" className="h-5 px-1.5 text-[10px] gap-1 shrink-0 text-emerald-700 dark:text-emerald-400 border-emerald-500/30">
-              <HugeiconsIcon icon={Tick02Icon} className="size-2.5" />
+            <Badge variant="outline" className="h-6 px-2 text-xs gap-1 shrink-0 text-emerald-700 dark:text-emerald-400 border-emerald-500/30">
+              <HugeiconsIcon icon={Tick02Icon} className="size-3" />
               Done
             </Badge>
           )}
@@ -157,24 +157,26 @@ export function KanbanColumn({
           <div className="flex items-center gap-1 shrink-0">
             <Button
               variant="ghost"
-              size="icon-xs"
+              size="icon"
               onClick={() => {
                 setColName(column.name);
                 setIsDone(column.isDone);
                 setEditOpen(true);
               }}
+              aria-label="Ubah kolom"
               title="Ubah Kolom"
             >
-              <HugeiconsIcon icon={Edit02Icon} className="size-3 text-muted-foreground" />
+              <HugeiconsIcon icon={Edit02Icon} className="size-4 text-muted-foreground" />
             </Button>
             <Button
               variant="ghost"
-              size="icon-xs"
+              size="icon"
               onClick={() => setDeleteOpen(true)}
               className="text-destructive hover:text-destructive"
+              aria-label="Hapus kolom"
               title="Hapus Kolom"
             >
-              <HugeiconsIcon icon={Delete02Icon} className="size-3" />
+              <HugeiconsIcon icon={Delete02Icon} className="size-4" />
             </Button>
           </div>
         )}
@@ -187,7 +189,7 @@ export function KanbanColumn({
       >
         <div className="flex-1 overflow-y-auto py-2.5 space-y-2 pr-1 min-h-[40px]">
           {tasks.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-border/80 p-4 text-center min-h-[40px]">
+            <div className="rounded-lg border border-dashed border-border/80 bg-muted/20 p-4 text-center min-h-[72px] flex items-center justify-center">
               <p className="text-xs text-muted-foreground">Belum ada task. Taruh task di sini.</p>
             </div>
           ) : (
@@ -212,20 +214,20 @@ export function KanbanColumn({
           variant="ghost"
           size="sm"
           onClick={() => onAddTask(column.id)}
-          className="w-full justify-start text-xs text-muted-foreground hover:text-foreground gap-1.5"
+          className="h-10 w-full justify-start text-xs text-muted-foreground hover:text-foreground gap-1.5"
         >
-          <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
+          <HugeiconsIcon icon={Add01Icon} className="size-4" />
           Tambah Task
         </Button>
       </div>
 
       {/* Dialog Ubah Kolom */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <form onSubmit={handleUpdateColumn}>
             <DialogHeader>
               <DialogTitle>Ubah Kolom</DialogTitle>
-              <DialogDescription>Perbarui nama kolom atau tandai sebagai kolom selesai.</DialogDescription>
+              <DialogDescription className="text-sm">Perbarui nama kolom atau tandai sebagai kolom selesai.</DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="grid gap-2">
@@ -272,10 +274,10 @@ export function KanbanColumn({
 
       {/* Dialog Konfirmasi Hapus Kolom */}
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-destructive">Hapus Kolom?</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-sm">
               Apakah Anda yakin ingin menghapus kolom &ldquo;{column.name}&rdquo;? Kolom tidak dapat dihapus jika masih terdapat task di dalamnya atau jika tersisa satu kolom saja.
             </DialogDescription>
           </DialogHeader>

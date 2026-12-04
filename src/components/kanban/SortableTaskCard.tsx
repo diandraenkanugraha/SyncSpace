@@ -52,6 +52,7 @@ export function SortableTaskCard({
       style={style}
       {...attributes}
       {...listeners}
+      className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       // Pastikan klik pada card tetap jalan (listeners dari useSortable tidak mencegah click)
     >
       <TaskCard task={task} labels={labels} isDone={isDone} onClick={onClick} />

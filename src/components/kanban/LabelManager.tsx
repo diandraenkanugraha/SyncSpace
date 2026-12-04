@@ -164,20 +164,20 @@ export function LabelManager({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <HugeiconsIcon icon={Tag01Icon} className="size-4" />
+            <HugeiconsIcon icon={Tag01Icon} className="size-5" />
             Kelola Label Workspace
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-sm">
             Buat, ubah nama dan warna, atau hapus label untuk task di workspace ini.
           </DialogDescription>
         </DialogHeader>
 
         {/* Form Tambah Label Baru */}
         <form onSubmit={handleCreate} className="space-y-3 p-3 rounded-lg border border-border bg-card/40">
-          <div className="text-xs font-semibold">Buat Label Baru</div>
+          <div className="text-xs font-semibold text-foreground">Buat Label Baru</div>
           <div className="grid gap-2">
             <div className="flex gap-2 items-center">
               <input
@@ -185,7 +185,8 @@ export function LabelManager({
                 value={color}
                 onChange={(e) => setColor(e.target.value)}
                 disabled={creating}
-                className="size-8 rounded cursor-pointer border border-border p-0.5 bg-background"
+                className="size-10 rounded-md cursor-pointer border border-border p-1 bg-background shrink-0"
+                aria-label="Pilih warna hex"
                 title="Pilih warna hex"
               />
               <Input
@@ -194,23 +195,24 @@ export function LabelManager({
                 onChange={(e) => setName(e.target.value)}
                 maxLength={30}
                 disabled={creating}
-                className="flex-1 text-xs"
+                className="h-10 flex-1 text-sm"
               />
-              <Button type="submit" size="sm" disabled={creating} className="gap-1">
-                <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
+              <Button type="submit" size="sm" disabled={creating} className="h-10 gap-1.5 shrink-0">
+                <HugeiconsIcon icon={Add01Icon} className="size-4" />
                 Tambah
               </Button>
             </div>
 
             {/* Pilihan Warna Cepat */}
-            <div className="flex items-center gap-1.5 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               {DEFAULT_COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setColor(c)}
-                  className="size-4 rounded-full border border-black/10 dark:border-white/20 transition-transform hover:scale-125"
+                  className="relative size-7 rounded-full border border-border ring-1 ring-black/15 dark:ring-white/25 motion-safe:transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring after:absolute after:-inset-1.5"
                   style={{ backgroundColor: c }}
+                  aria-label={`Pilih warna ${c}`}
                   title={c}
                 />
               ))}
@@ -225,7 +227,7 @@ export function LabelManager({
           </div>
 
           {labels.length === 0 ? (
-            <div className="p-4 text-center text-xs text-muted-foreground border border-dashed rounded-lg">
+            <div className="p-4 text-center text-xs text-muted-foreground border border-dashed border-border bg-muted/20 rounded-lg">
               Belum ada label di workspace ini.
             </div>
           ) : (
@@ -233,39 +235,41 @@ export function LabelManager({
               {labels.map((l) => (
                 <div
                   key={l.id}
-                  className="flex items-center justify-between p-2 rounded-md border border-border/80 bg-background/50 hover:bg-muted/40 transition-colors"
+                  className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-border bg-card hover:bg-muted/40 motion-safe:transition-colors"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className="size-3 rounded-full shrink-0"
+                      className="size-3.5 rounded-full shrink-0 border border-black/20 dark:border-white/25"
                       style={{ backgroundColor: l.color || '#888' }}
                     />
-                    <span className="text-xs font-medium truncate">{l.name}</span>
-                    <span className="text-[10px] text-muted-foreground uppercase">{l.color}</span>
+                    <span className="text-sm font-medium truncate text-foreground">{l.name}</span>
+                    <span className="text-xs font-mono text-muted-foreground uppercase">{l.color}</span>
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
                     <Button
                       variant="ghost"
-                      size="icon-xs"
+                      size="icon"
                       onClick={() => {
                         setEditingLabel(l);
                         setEditName(l.name);
                         setEditColor(l.color || '#3b82f6');
                       }}
+                      aria-label={`Ubah label ${l.name}`}
                       title="Ubah Label"
                     >
-                      <HugeiconsIcon icon={Edit02Icon} className="size-3 text-muted-foreground" />
+                      <HugeiconsIcon icon={Edit02Icon} className="size-4 text-muted-foreground" />
                     </Button>
                     <Button
                       variant="ghost"
-                      size="icon-xs"
+                      size="icon"
                       onClick={() => handleDelete(l.id)}
                       disabled={deletingId === l.id}
                       className="text-destructive hover:text-destructive"
+                      aria-label={`Hapus label ${l.name}`}
                       title="Hapus Label"
                     >
-                      <HugeiconsIcon icon={Delete02Icon} className="size-3" />
+                      <HugeiconsIcon icon={Delete02Icon} className="size-4" />
                     </Button>
                   </div>
                 </div>
@@ -275,7 +279,7 @@ export function LabelManager({
         </div>
 
         <DialogFooter className="pt-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} className="h-10">
             Tutup
           </Button>
         </DialogFooter>
@@ -283,11 +287,11 @@ export function LabelManager({
 
       {/* Dialog Edit Label */}
       <Dialog open={Boolean(editingLabel)} onOpenChange={(o) => !o && setEditingLabel(null)}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <form onSubmit={handleUpdate}>
             <DialogHeader>
               <DialogTitle>Ubah Label</DialogTitle>
-              <DialogDescription>Perbarui nama atau warna label.</DialogDescription>
+              <DialogDescription className="text-sm">Perbarui nama atau warna label.</DialogDescription>
             </DialogHeader>
             <div className="grid gap-3 py-4">
               <div className="grid gap-1.5">
@@ -312,22 +316,22 @@ export function LabelManager({
                     value={editColor}
                     onChange={(e) => setEditColor(e.target.value)}
                     disabled={savingEdit}
-                    className="size-8 rounded cursor-pointer border border-border p-0.5"
+                    className="size-10 rounded-md cursor-pointer border border-border p-1 bg-background shrink-0"
                   />
                   <Input
                     value={editColor}
                     onChange={(e) => setEditColor(e.target.value)}
                     disabled={savingEdit}
-                    className="text-xs uppercase"
+                    className="h-10 text-sm font-mono uppercase"
                   />
                 </div>
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditingLabel(null)} disabled={savingEdit}>
+              <Button type="button" variant="outline" onClick={() => setEditingLabel(null)} disabled={savingEdit} className="h-10">
                 Batal
               </Button>
-              <Button type="submit" disabled={savingEdit}>
+              <Button type="submit" disabled={savingEdit} className="h-10">
                 {savingEdit ? 'Menyimpan...' : 'Simpan'}
               </Button>
             </DialogFooter>

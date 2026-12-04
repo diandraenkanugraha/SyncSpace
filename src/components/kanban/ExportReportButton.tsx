@@ -7,6 +7,8 @@
 
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Download01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { parseContentDispositionFilename } from '@/lib/utils/downloadFilename';
 
@@ -69,17 +71,18 @@ export function ExportReportButton({ boardId }: { boardId: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs text-muted-foreground">Ekspor</span>
+      <span className="text-xs font-medium text-muted-foreground">Ekspor</span>
       {(['csv', 'txt'] as const).map((format) => (
         <Button
           key={format}
           variant="outline"
           size="sm"
-          className="h-10 min-w-16"
+          className="h-10 min-w-20 gap-1.5 text-xs font-medium motion-safe:transition-colors"
           disabled={downloading !== null}
           aria-label={`Ekspor laporan ${format.toUpperCase()}`}
           onClick={() => handleExport(format)}
         >
+          <HugeiconsIcon icon={Download01Icon} className="size-4 shrink-0" />
           {downloading === format ? 'Mengunduh...' : format.toUpperCase()}
         </Button>
       ))}

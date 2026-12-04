@@ -61,8 +61,10 @@ function FilterField({
   children: ReactNode;
 }) {
   return (
-    <div className="grid min-w-0 grow basis-40 gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+    <div className="grid min-w-0 md:grow md:basis-40 gap-1.5">
+      <Label htmlFor={id} className="text-xs font-medium text-foreground">
+        {label}
+      </Label>
       {children}
     </div>
   );
@@ -106,7 +108,7 @@ export function TaskFilterBar({
             type="button"
             variant="outline"
             size="sm"
-            className="h-10 gap-1.5 md:hidden"
+            className="h-10 gap-1.5 md:hidden shrink-0"
             aria-expanded={expanded}
             aria-controls="task-filter-fields"
             onClick={() => setExpanded((value) => !value)}
@@ -114,13 +116,14 @@ export function TaskFilterBar({
             <HugeiconsIcon icon={FilterIcon} className="size-4" />
             Filter
             {activeCount > 0 && (
-              <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-normal">
+              <Badge variant="secondary" className="h-5 px-1.5 text-xs font-mono tabular-nums font-normal">
                 {activeCount}
               </Badge>
             )}
           </Button>
           <p className="text-xs text-muted-foreground" aria-live="polite">
-            <span className="font-medium text-foreground">{resultCount}</span> dari {totalCount} task
+            <span className="font-semibold font-mono tabular-nums text-foreground">{resultCount}</span> dari{' '}
+            <span className="font-mono tabular-nums">{totalCount}</span> task
           </p>
         </div>
 
@@ -128,7 +131,7 @@ export function TaskFilterBar({
           type="button"
           variant="ghost"
           size="sm"
-          className="h-10"
+          className="h-10 shrink-0"
           disabled={activeCount === 0}
           onClick={() => onChange(EMPTY_TASK_FILTER)}
         >
@@ -139,8 +142,10 @@ export function TaskFilterBar({
       <div
         id="task-filter-fields"
         className={cn(
-          'mt-3 flex-wrap items-end gap-3',
-          expanded ? 'flex' : 'hidden md:flex',
+          'mt-3 gap-3',
+          expanded
+            ? 'grid grid-cols-1 sm:grid-cols-2 md:flex md:flex-wrap md:items-end'
+            : 'hidden md:flex md:flex-wrap md:items-end',
         )}
       >
         <FilterField id="task-filter-q" label="Cari judul">

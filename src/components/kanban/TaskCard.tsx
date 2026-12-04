@@ -58,7 +58,7 @@ export function TaskCard({ task, labels, isDone, onClick }: TaskCardProps) {
           onClick();
         }
       }}
-      className="p-3 cursor-pointer select-none space-y-2.5 transition-all hover:border-primary/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="p-3 cursor-pointer select-none space-y-2.5 motion-safe:transition-colors motion-safe:transition-shadow hover:border-primary/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {/* Label Chips */}
       {taskLabels.length > 0 && (
@@ -69,7 +69,7 @@ export function TaskCard({ task, labels, isDone, onClick }: TaskCardProps) {
               <span
                 key={l.id}
                 className={cn(
-                  'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border leading-none text-foreground',
+                  'inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium border leading-tight text-foreground',
                   !hasColor && 'bg-muted border-border',
                 )}
                 style={
@@ -95,32 +95,32 @@ export function TaskCard({ task, labels, isDone, onClick }: TaskCardProps) {
       )}
 
       {/* Judul Task */}
-      <h4 className="text-xs font-semibold leading-snug line-clamp-2 text-foreground">
+      <h4 className="text-sm font-medium leading-snug line-clamp-2 text-foreground">
         {task.title}
       </h4>
 
       {/* Footer Info: Priority, Deadline, Assignee */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[11px] text-muted-foreground">
-        <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Badge
             variant={priorityMeta.variant}
-            className={cn('text-[10px] h-4 px-1.5 font-normal', priorityMeta.className)}
+            className={cn('text-xs h-5 px-2 font-normal', priorityMeta.className)}
           >
             {priorityMeta.label}
           </Badge>
 
           {deadline && (
-            <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-              <HugeiconsIcon icon={Calendar03Icon} className="size-3 shrink-0" />
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <HugeiconsIcon icon={Calendar03Icon} className="size-3.5 shrink-0" />
               <span>{deadline.label}</span>
             </span>
           )}
 
-                    {deadline && deadline.status !== 'none' && (
+          {deadline && deadline.status !== 'none' && (
             <Badge
               variant="outline"
               className={cn(
-                'text-[10px] h-4 px-1.5 font-medium',
+                'text-xs h-5 px-2 font-medium',
                 deadline.status === 'overdue' &&
                   'border-red-600/50 bg-red-600/10 text-red-800 dark:border-red-500/50 dark:bg-red-500/15 dark:text-red-400',
                 deadline.status === 'soon' &&
@@ -134,10 +134,10 @@ export function TaskCard({ task, labels, isDone, onClick }: TaskCardProps) {
 
         {task.assignee && (
           <span
-            className="flex items-center gap-1 max-w-[100px] truncate text-[10px] text-muted-foreground font-medium"
+            className="flex items-center gap-1 max-w-[120px] truncate text-xs text-muted-foreground font-medium"
             title={task.assignee.displayName}
           >
-            <HugeiconsIcon icon={UserIcon} className="size-3 shrink-0" />
+            <HugeiconsIcon icon={UserIcon} className="size-3.5 shrink-0" />
             <span className="truncate">{task.assignee.displayName}</span>
           </span>
         )}
