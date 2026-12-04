@@ -1,0 +1,185 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam ClassFontStyle bold
+skinparam ClassBackgroundColor white
+skinparam ClassBorderColor black
+skinparam ArrowColor black
+skinparam roundCorner 0
+skinparam nodesep 70
+skinparam ranksep 60
+hide circle
+show empty members
+
+class PolicyFactory {
+}
+class PermissionPolicy <<Abstract>> {
+  #role: MemberRole
+  --
+  +canAddMember(targetRole: MemberRole): boolean {abstract}
+  +canChangeRole(): boolean {abstract}
+  +canWriteTask(): boolean {abstract}
+  +canDeleteTask(isOwnContent: boolean): boolean {abstract}
+}
+class OwnerPolicy {
+  --
+  +canAddMember(targetRole: MemberRole): boolean
+  +canChangeRole(): boolean
+}
+class AdminPolicy {
+  --
+  +canAddMember(targetRole: MemberRole): boolean
+  +canChangeRole(): boolean
+}
+class MemberPolicy {
+  --
+  +canAddMember(): boolean
+  +canDeleteTask(isOwnContent: boolean): boolean
+}
+class MemberRole <<enumeration>> {
+  Owner
+  Admin
+  Member
+}
+
+class TaskCard {
+  -_columnId: string
+  -_title: string
+  -_priority: Priority
+  -_dueDate: string | null
+  --
+  +changeTitle(newTitle: string): void
+  +changePriority(newPriority: Priority): void
+  +moveToColumn(newColumnId: string, newPosition: number): void
+  +isOverdue(now: Date, isDone: boolean): boolean
+}
+
+interface "Repository<T>" as Repository <<Interface>> {
+  --
+  +findById(id: string): Promise<T | null>
+}
+interface TaskRepository <<Interface>> {
+  --
+  +create(data: TaskCreateInput): Promise<TaskCard>
+  +update(task: TaskCard): Promise<TaskCard>
+  +delete(id: string): Promise<boolean>
+  +listByColumnIds(columnIds: string[]): Promise<TaskWithLabels[]>
+}
+interface UserDirectory <<Interface>> {
+  --
+  +findByEmail(email: string): Promise<UserDirectoryEntry | null>
+}
+abstract class "SupabaseBaseRepository<T>" as SupabaseBaseRepository <<Abstract>> {
+  #supabase: SupabaseClient
+  --
+  +SupabaseBaseRepository(supabase: SupabaseClient)
+}
+class SupabaseTaskRepository {
+  --
+  +findById(id: string): Promise<TaskCard | null>
+  +create(data: TaskCreateInput): Promise<TaskCard>
+  +update(task: TaskCard): Promise<TaskCard>
+}
+class SupabaseUserDirectory {
+  --
+  +findByEmail(email: string): Promise<UserDirectoryEntry | null>
+}
+class SupabaseAdminClient {
+  -instance: SupabaseAdminClient {static}
+  -_client: SupabaseClient
+  --
+  -SupabaseAdminClient()
+  +getInstance(): SupabaseAdminClient {static}
+  +client: SupabaseClient
+}
+
+class TaskService {
+  -taskRepository: TaskRepository
+  --
+  +create(userId, data: CreateTaskParams): Promise<Result<TaskDetail>>
+  +move(userId, taskId, data: MoveTaskParams): Promise<Result<TaskDetail>>
+  +delete(userId, taskId): Promise<Result<null>>
+}
+class WorkspaceService {
+  -userDirectory: UserDirectory
+  --
+  +addMember(userId, workspaceId, email, role: MemberRole): Promise<Result<WorkspaceMember>>
+  +changeRole(userId, workspaceId, targetUserId, newRole: MemberRole): Promise<Result<WorkspaceMember>>
+  -handleCatch(error: unknown): Result<never>
+}
+class ReportService {
+  -taskRepository: TaskRepository
+  --
+  +export(userId, boardId, format: ReportFormat, now: Date): Promise<Result<ReportFile>>
+}
+interface ReportExporter <<Interface>> {
+  +contentType: string
+  +fileExtension: string
+  --
+  +export(data: ReportData): string
+}
+class CsvReportExporter {
+  +contentType: string
+  +fileExtension: string
+  --
+  +export(data: ReportData): string
+}
+class TextReportExporter {
+  +contentType: string
+  +fileExtension: string
+  --
+  +export(data: ReportData): string
+}
+
+' --- pewarisan / realisasi ---
+PermissionPolicy <|-- OwnerPolicy : Extends
+PermissionPolicy <|-- AdminPolicy : Extends
+PermissionPolicy <|-- MemberPolicy : Extends
+Repository <|-- TaskRepository : Extends\n<<bind>> T = TaskCard
+SupabaseBaseRepository <|-- SupabaseTaskRepository : Extends\n<<bind>> T = TaskCard
+TaskRepository <|.. SupabaseTaskRepository
+UserDirectory <|.. SupabaseUserDirectory
+ReportExporter <|.. CsvReportExporter
+ReportExporter <|.. TextReportExporter
+
+' --- asosiasi ---
+PermissionPolicy "1" --> "1" MemberRole : role
+
+' --- dependensi ---
+PolicyFactory ..> PermissionPolicy : returns
+TaskService ..> TaskRepository
+TaskService ..> PolicyFactory
+WorkspaceService ..> UserDirectory
+WorkspaceService ..> PolicyFactory
+ReportService ..> ReportExporter
+ReportService ..> PolicyFactory
+TaskRepository ..> TaskCard
+SupabaseUserDirectory ..> SupabaseAdminClient : getInstance()
+
+
+PolicyFactory -[hidden]right-> TaskService
+TaskService -[hidden]right-> WorkspaceService
+WorkspaceService -[hidden]right-> ReportService
+OwnerPolicy -[hidden]right-> AdminPolicy
+AdminPolicy -[hidden]right-> MemberPolicy
+
+TaskService -[hidden]down-> Repository
+CsvReportExporter -[hidden]down-> TextReportExporter
+
+note as N1
+  Singleton: SupabaseAdminClient.getInstance()
+  Factory: PolicyFactory.forRole()
+  Polimorfisme: PermissionPolicy, ReportExporter
+  Dependency Injection lewat constructor Service
+  Generics: Repository<T>
+  Kelas berpola sama tidak digambar; daftar lengkap di src/.
+  Controller berupa fungsi (tidak digambar).
+end note
+SupabaseTaskRepository -[hidden]down-> N1
+UserDirectory -[hidden]down-> ReportService
+@enduml

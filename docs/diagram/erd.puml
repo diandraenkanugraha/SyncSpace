@@ -1,0 +1,148 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundCorner 0
+skinparam nodesep 60
+skinparam ranksep 60
+skinparam EntityBackgroundColor white
+skinparam EntityBorderColor black
+hide circle
+hide methods
+
+entity "profiles" as profiles {
+  * id : uuid <<PK>>
+  --
+  * email : text <<UNIQUE>>
+  * display_name : text
+  avatar_url : text (nullable)
+  * theme_preference : text
+  * created_at : timestamptz
+}
+entity "workspaces" as workspaces {
+  * id : uuid <<PK>>
+  --
+  * owner_id : uuid <<FK>>
+  * name : text
+  description : text (nullable)
+  * type : text
+  * created_at : timestamptz
+}
+entity "workspace_members" as workspace_members {
+  * id : uuid <<PK>>
+  --
+  * workspace_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  * role : text
+  * joined_at : timestamptz
+  ..
+  UNIQUE (workspace_id, user_id)
+  UNIQUE parsial: 1 owner per workspace
+}
+entity "documents" as documents {
+  * id : uuid <<PK>>
+  --
+  * workspace_id : uuid <<FK>>
+  * created_by : uuid <<FK>>
+  * title : text
+  * content : text
+  category : text (nullable)
+  * updated_at : timestamptz
+}
+entity "boards" as boards {
+  * id : uuid <<PK>>
+  --
+  * workspace_id : uuid <<FK>>
+  * created_by : uuid <<FK>>
+  * name : text
+  description : text (nullable)
+}
+entity "board_columns" as board_columns {
+  * id : uuid <<PK>>
+  --
+  * board_id : uuid <<FK>>
+  * name : text
+  * position : numeric
+  * is_done : boolean
+}
+entity "tasks" as tasks {
+  * id : uuid <<PK>>
+  --
+  * column_id : uuid <<FK>>
+  assignee_id : uuid <<FK>> (nullable)
+  * created_by : uuid <<FK>>
+  * title : text
+  * priority : text
+  due_date : timestamptz (nullable)
+  * position : numeric
+}
+entity "labels" as labels {
+  * id : uuid <<PK>>
+  --
+  * workspace_id : uuid <<FK>>
+  * name : text
+  color : text (nullable)
+  ..
+  UNIQUE (workspace_id, name)
+}
+entity "task_labels" as task_labels {
+  * task_id : uuid <<PK, FK>>
+  * label_id : uuid <<PK, FK>>
+}
+entity "comments" as comments {
+  * id : uuid <<PK>>
+  --
+  * task_id : uuid <<FK>>
+  * author_id : uuid <<FK>>
+  * content : text
+  * created_at : timestamptz
+}
+entity "notifications" as notifications {
+  * id : uuid <<PK>>
+  --
+  * recipient_id : uuid <<FK>>
+  workspace_id : uuid <<FK>> (nullable)
+  * type : text
+  * message : text
+  * is_read : boolean
+}
+entity "activity_logs" as activity_logs {
+  * id : uuid <<PK>>
+  --
+  * workspace_id : uuid <<FK>>
+  * actor_id : uuid <<FK>>
+  * action : text
+  * entity_type : text
+  * entity_id : uuid
+  metadata : jsonb (nullable)
+}
+
+profiles ||--o{ workspaces : memiliki
+profiles ||--o{ workspace_members : anggota
+workspaces ||--o{ workspace_members : punya
+workspaces ||--o{ documents : berisi
+profiles ||--o{ documents : membuat
+workspaces ||--o{ boards : punya
+profiles ||--o{ boards : membuat
+boards ||--o{ board_columns : punya
+board_columns ||--o{ tasks : berisi
+profiles |o--o{ tasks : ditugaskan
+profiles ||--o{ tasks : membuat
+workspaces ||--o{ labels : punya
+tasks ||--o{ task_labels : diberi
+labels ||--o{ task_labels : dipasang
+tasks ||--o{ comments : punya
+profiles ||--o{ comments : menulis
+profiles ||--o{ notifications : menerima
+workspaces |o-right-o{ notifications : konteks
+workspaces ||-right-o{ activity_logs : mencatat
+profiles ||--o{ activity_logs : pelaku
+
+note right of profiles
+  profiles.id mereferensikan auth.users(id)
+  (tabel Supabase Auth, di luar 12 tabel)
+end note
+@enduml
