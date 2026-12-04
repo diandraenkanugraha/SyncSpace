@@ -1,6 +1,49 @@
-# AGENTS.md - Aturan untuk AI Agent (OpenCode) di proyek SyncSpace
+# AGENTS.md - Aturan untuk AI Agent di proyek SyncSpace
 
 Proyek: SyncSpace (Next.js + TypeScript + Supabase), tugas UAS PBO. Acuan utama: `docs/PRD_SyncSpace.md`, `schema.sql`, dan diagram di `docs/diagram/`.
+
+## Pembagian Peran Tim
+- **Antigravity (`agy`):** Arsitek utama, validasi kesesuaian PRD/diagram/`schema.sql`, debugging kompleks, code review akhir.
+- **OpenCode (`opencode`):** Implementasi fitur sesuai PRD, unit test Vitest, styling, dan perbaikan lint/build.
+- **GitHub Copilot (`copilot`):** Eksekusi perintah terminal (`npm run lint/test/build`), manajemen Git commit kecil, dan cek integrasi.
+
+## Status Terkini
+- Tanggal: 2 Des 2026. Kode BEKU di commit 1cf7308 (origin/main). HEAD lokal 29798ad (hanya PRD).
+- Fase sekarang: Class Diagram + ERD final (docs/diagram/), lalu laporan, lalu polesan gaya UI.
+- Pemilik: Diandra. Pembagian agen: lihat tabel di bawah. Agen mencatat progres di baris "Log" (satu baris per sesi: tanggal, agen, berkas disentuh, hasil).
+
+| Tugas | Agen | Cakupan berkas | Boleh ubah src/? |
+|---|---|---|---|
+| Verifikasi anggota diagram vs kode (read-only) | copilot | baca src/, tulis docs/diagram/verifikasi.md | Tidak |
+| Render PlantUML + cek visual | opencode | docs/diagram/*.puml, *.png, *.svg, *.pdf | Tidak |
+| Polesan gaya UI M8 | lihat tabel "Status Terkini (M8 UI)" di bawah | sesuai UI_PLAN.md | Hanya gaya |
+
+Log:
+- (kosong)
+
+## Status Terkini (M8 UI)
+Acuan: `docs/ui/UI_PLAN.md`. Perbarui baris tahap terkait setiap selesai bekerja.
+
+| Tahap | Status | Agen | Berkas disentuh | Langkah berikutnya | Tanggal |
+|---|---|---|---|---|---|
+| 1. Token & `components/ui` | [x] | agy | `src/app/globals.css`, `src/components/ui/{button,input,textarea,select,badge,card,dialog,label,skeleton,sonner}.tsx`, `docs/ui/UI_PLAN.md` | Lanjut Tahap 2 (`opencode`): bangun landing statis `src/app/page.tsx` sesuai Section 3 `UI_PLAN.md` | 2026-12-03 |
+| 2. Landing `/` | [x] | opencode | `src/app/page.tsx`, `src/components/landing/KanbanMockup.tsx`, `AGENTS.md` | Lanjut Tahap 3 (`opencode`): polesan gaya `/login` dan `/register` | 2026-12-04 |
+| 3. Login & Register | [ ] | opencode | - | Polesan gaya `/login` dan `/register` (tinggi 40 px, kontras) | - |
+| 4. Dashboard | [ ] | opencode | - | Polesan `/dashboard`, `DashboardOverview`, `StatSummaryCards` | - |
+| 5. Daftar Workspace | [ ] | opencode | - | Polesan `/workspaces` (empty/error/skeleton, target sentuh) | - |
+| 6. Detail Workspace | [ ] | opencode | - | Polesan `/workspaces/[id]` + komponen panel/chart/activity | - |
+| 7. Board & Dialog Task | [ ] | opencode | - | Polesan `/boards/[id]` + komponen kanban (hanya gaya, jaga dnd-kit) | - |
+| 8. Dokumen | [ ] | opencode | - | Polesan `/workspaces/[id]/documents` & `[docId]` | - |
+| 9. Notifikasi, Settings, Header, Boundary | [ ] | opencode | - | Polesan `/notifications`, `/settings`, `DashboardHeader`, `loading/error/not-found` | - |
+| 10. Audit akhir & verifikasi | [ ] | agy / copilot | - | Audit konsistensi, kontras canvas, 360 px, console, screenshot | - |
+
+## Aturan Kolaborasi Multi-Agen
+- Kode beku. Dilarang menambah/menghapus kelas, method, tabel, kolom, policy.
+- Satu agen satu cakupan berkas; jangan menyentuh berkas di luar tabel.
+- Dilarang commit, push, merge, membuat worktree. Pemilik yang commit.
+- Delegasi antaragen lewat skill delegate/orchestrate harus menyebut cakupan berkas dan larangan di atas.
+- Kueri Context7/Composio: topik dokumentasi saja, tanpa kode proyek atau data sensitif.
+- Jangan membaca .env.local. Jangan mengubah AGENTS.md di luar bagian "Status Terkini".
 
 ## Cara kerja
 - Kerjakan **satu milestone per sesi** (PRD Bagian 13). Jangan mengerjakan fitur di luar PRD Bagian 3.1 dan 5.
