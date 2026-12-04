@@ -14,7 +14,7 @@ import { createClient } from '@/lib/supabase/server';
 import { ThemeSync } from '@/components/providers/ThemeSync';
 import { LogoutButton } from '@/components/layout/LogoutButton';
 import { DashboardOverview } from '@/components/analytics/DashboardOverview';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 
 // Selalu render per request: konten terproteksi tidak boleh masuk cache.
 export const dynamic = 'force-dynamic';
@@ -32,32 +32,28 @@ export default async function DashboardPage() {
   const user = profileResult.ok ? profileResult.data : null;
 
   return (
-    <main className="min-h-screen px-4 py-10">
+    <main className="min-h-screen bg-background px-4 py-8 sm:px-6 sm:py-10">
       {/* Tema tersimpan di database diterapkan saat login berikutnya (US-A4). */}
       {user ? <ThemeSync themePreference={user.themePreference} /> : null}
-      <div className="mx-auto w-full max-w-2xl">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">Dashboard</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <p className="text-sm text-muted-foreground">
-              {user ? `Halo, ${user.displayName}!` : 'Halo!'} Selamat datang di SyncSpace.
+      <div className="mx-auto w-full max-w-5xl space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+              {user ? `Halo, ${user.displayName}!` : 'Halo!'}
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+              Selamat datang di SyncSpace. Berikut ringkasan task dan deadline
+              terdekat Anda di semua workspace.
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Link
-                href="/workspaces"
-                className="inline-flex h-8 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                Buka Workspace
-              </Link>
-              <LogoutButton />
-            </div>
-          </CardContent>
-        </Card>
-        <div className="mt-6">
-          <DashboardOverview />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild size="lg">
+              <Link href="/workspaces">Buka Workspace</Link>
+            </Button>
+            <LogoutButton />
+          </div>
         </div>
+        <DashboardOverview />
       </div>
     </main>
   );

@@ -19,8 +19,8 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
+import { AuthShell } from '@/components/auth/AuthShell';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -71,11 +71,13 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center px-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-xl">Daftar SyncSpace</CardTitle>
-          <CardDescription>
+    <AuthShell>
+      <Card className="w-full">
+        <CardHeader className="gap-1.5">
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">
+            Daftar SyncSpace
+          </h1>
+          <CardDescription className="text-sm">
             Buat akun baru. Profil dan Workspace Pribadi dibuat otomatis.
           </CardDescription>
         </CardHeader>
@@ -119,18 +121,21 @@ export default function RegisterPage() {
                 placeholder="Minimal 8 karakter"
               />
             </div>
-            <Button type="submit" disabled={submitting} className="w-full">
+            <Button type="submit" size="lg" disabled={submitting} className="w-full">
               {submitting ? 'Memproses…' : 'Daftar'}
             </Button>
           </form>
-          <p className="mt-4 text-sm text-muted-foreground text-center">
+          <p className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
             Sudah punya akun?{' '}
-            <Link href="/login" className="text-primary underline-offset-4 hover:underline">
+            <Link
+              href="/login"
+              className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
               Login
             </Link>
           </p>
         </CardContent>
       </Card>
-    </main>
+    </AuthShell>
   );
 }

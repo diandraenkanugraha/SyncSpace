@@ -21,8 +21,9 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { AuthShell } from '@/components/auth/AuthShell';
 
 export default function LoginPage() {
   // useSearchParams butuh Suspense boundary saat prerender statis.
@@ -35,9 +36,20 @@ export default function LoginPage() {
 
 function LoginFallback() {
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center px-4">
-      <p className="text-sm text-muted-foreground">Memuat…</p>
-    </main>
+    <AuthShell>
+      <Card className="w-full" aria-hidden="true">
+        <CardHeader className="gap-2">
+          <Skeleton className="h-7 w-44" />
+          <Skeleton className="h-4 w-60" />
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-11 w-full" />
+        </CardContent>
+      </Card>
+      <span className="sr-only">Memuat formulir login…</span>
+    </AuthShell>
   );
 }
 
@@ -94,11 +106,15 @@ function LoginForm() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center px-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-xl">Masuk ke SyncSpace</CardTitle>
-          <CardDescription>Selamat datang kembali. Silakan login.</CardDescription>
+    <AuthShell>
+      <Card className="w-full">
+        <CardHeader className="gap-1.5">
+          <h1 className="font-heading text-2xl font-semibold tracking-tight">
+            Masuk ke SyncSpace
+          </h1>
+          <CardDescription className="text-sm">
+            Selamat datang kembali. Silakan login untuk melanjutkan.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="grid gap-4">
@@ -126,18 +142,21 @@ function LoginForm() {
                 placeholder="••••••••"
               />
             </div>
-            <Button type="submit" disabled={submitting} className="w-full">
+            <Button type="submit" size="lg" disabled={submitting} className="w-full">
               {submitting ? 'Memproses…' : 'Login'}
             </Button>
           </form>
-          <p className="mt-4 text-sm text-muted-foreground text-center">
+          <p className="mt-6 border-t border-border pt-4 text-center text-sm text-muted-foreground">
             Belum punya akun?{' '}
-            <Link href="/register" className="text-primary underline-offset-4 hover:underline">
+            <Link
+              href="/register"
+              className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
               Daftar
             </Link>
           </p>
         </CardContent>
       </Card>
-    </main>
+    </AuthShell>
   );
 }

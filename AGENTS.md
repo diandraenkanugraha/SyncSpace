@@ -28,8 +28,8 @@ Acuan: `docs/ui/UI_PLAN.md`. Perbarui baris tahap terkait setiap selesai bekerja
 |---|---|---|---|---|---|
 | 1. Token & `components/ui` | [x] | agy | `src/app/globals.css`, `src/components/ui/{button,input,textarea,select,badge,card,dialog,label,skeleton,sonner}.tsx`, `docs/ui/UI_PLAN.md` | Lanjut Tahap 2 (`opencode`): bangun landing statis `src/app/page.tsx` sesuai Section 3 `UI_PLAN.md` | 2026-12-03 |
 | 2. Landing `/` | [x] | opencode | `src/app/page.tsx`, `src/components/landing/KanbanMockup.tsx`, `AGENTS.md` | Lanjut Tahap 3 (`opencode`): polesan gaya `/login` dan `/register` | 2026-12-04 |
-| 3. Login & Register | [ ] | opencode | - | Polesan gaya `/login` dan `/register` (tinggi 40 px, kontras) | - |
-| 4. Dashboard | [ ] | opencode | - | Polesan `/dashboard`, `DashboardOverview`, `StatSummaryCards` | - |
+| 3. Login & Register | [x] | opencode | `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx`, `src/components/auth/AuthShell.tsx`, `AGENTS.md` | Lanjut Tahap 5 (`opencode`): polesan `/workspaces` | 2026-12-04 |
+| 4. Dashboard | [x] | opencode | `src/app/(dashboard)/dashboard/page.tsx`, `src/components/analytics/DashboardOverview.tsx`, `src/components/analytics/StatSummaryCards.tsx`, `AGENTS.md` | Lanjut Tahap 5 (`opencode`): polesan `/workspaces` | 2026-12-04 |
 | 5. Daftar Workspace | [ ] | opencode | - | Polesan `/workspaces` (empty/error/skeleton, target sentuh) | - |
 | 6. Detail Workspace | [ ] | opencode | - | Polesan `/workspaces/[id]` + komponen panel/chart/activity | - |
 | 7. Board & Dialog Task | [ ] | opencode | - | Polesan `/boards/[id]` + komponen kanban (hanya gaya, jaga dnd-kit) | - |

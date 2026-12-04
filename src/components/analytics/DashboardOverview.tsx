@@ -9,7 +9,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Clock01Icon } from '@hugeicons/core-free-icons';
+import {
+  Alert02Icon,
+  CheckmarkCircle02Icon,
+  Clock01Icon,
+} from '@hugeicons/core-free-icons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -89,28 +93,35 @@ export function DashboardOverview() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg font-semibold">
           <HugeiconsIcon icon={Clock01Icon} className="size-5" />
-          Deadline Terdekat
+          <h2>Ringkasan Task</h2>
         </CardTitle>
-        <CardDescription className="text-xs">
+        <CardDescription className="text-sm">
           Ringkasan task dan deadline milik Anda di semua workspace.
         </CardDescription>
       </CardHeader>
 
       <CardContent>
         {loading ? (
-          <div className="space-y-4">
+          <div className="space-y-4" role="status">
+            <span className="sr-only">Memuat ringkasan…</span>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Skeleton className="h-20 w-full rounded-lg" />
               <Skeleton className="h-20 w-full rounded-lg" />
               <Skeleton className="h-20 w-full rounded-lg" />
               <Skeleton className="h-20 w-full rounded-lg" />
             </div>
-            <Skeleton className="h-24 w-full rounded-lg" />
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-14 w-full rounded-lg" />
+              <Skeleton className="h-14 w-full rounded-lg" />
+            </div>
           </div>
         ) : error ? (
-          <div className="space-y-3 rounded-lg border border-dashed border-border p-6 text-center">
+          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-6 py-8 text-center">
+            <HugeiconsIcon icon={Alert02Icon} className="size-8 text-muted-foreground" />
+            <p className="text-sm font-medium">Ringkasan gagal dimuat</p>
             <p className="text-sm text-muted-foreground">{error.message}</p>
-            <Button type="button" variant="outline" className="h-10" onClick={retryLoad}>
+            <Button type="button" variant="outline" className="mt-2 h-10" onClick={retryLoad}>
               Coba lagi
             </Button>
           </div>
@@ -124,32 +135,39 @@ export function DashboardOverview() {
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">Deadline terdekat</h3>
               {data.upcomingDeadlines.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                  Tidak ada deadline terdekat.
-                </p>
+                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-6 py-8 text-center">
+                  <HugeiconsIcon
+                    icon={CheckmarkCircle02Icon}
+                    className="size-8 text-muted-foreground"
+                  />
+                  <p className="text-sm font-medium">Tidak ada deadline terdekat</p>
+                  <p className="text-sm text-muted-foreground">
+                    Semua task Anda sedang aman. Deadline baru akan muncul di sini.
+                  </p>
+                </div>
               ) : (
                 <ul className="divide-y divide-border">
                   {data.upcomingDeadlines.map((item) => (
                     <li key={item.taskId}>
                       <Link
                         href={`/boards/${item.boardId}`}
-                        className="flex min-h-10 flex-col gap-1 rounded-md py-2.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                        className="flex min-h-10 flex-col gap-1 rounded-md px-2 py-2.5 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                       >
                         <span className="min-w-0">
-                          <span className="block break-words text-xs font-medium">
+                          <span className="block break-words text-sm font-medium">
                             {item.title}
                           </span>
-                          <span className="block text-[10px] text-muted-foreground">
+                          <span className="block text-xs text-muted-foreground">
                             {item.boardName} &middot; {item.workspaceName}
                           </span>
                         </span>
-                        <span className="flex shrink-0 flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+                        <span className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                           {formatDeadline(item.dueDate, new Date())}
                           {item.status !== 'none' && (
                             <Badge
                               variant="outline"
                               className={cn(
-                                'h-4 px-1.5 text-[10px] font-medium',
+                                'font-medium',
                                 item.status === 'overdue' &&
                                   'border-red-600/50 bg-red-600/10 text-red-800 dark:border-red-500/50 dark:bg-red-500/15 dark:text-red-400',
                                 item.status === 'soon' &&

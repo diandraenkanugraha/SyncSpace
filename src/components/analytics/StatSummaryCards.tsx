@@ -33,11 +33,11 @@ export function StatSummaryCards({ summary, workspaceCount }: StatSummaryCardsPr
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Card size="sm">
           <CardContent className="space-y-1">
-            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <HugeiconsIcon icon={Task01Icon} className="size-3.5 shrink-0" />
               Total Task
             </p>
-            <p className="text-xl font-semibold tabular-nums">
+            <p className="font-mono text-xl font-semibold tabular-nums">
               {formatAnalyticsCount(summary.total)}
             </p>
           </CardContent>
@@ -45,11 +45,11 @@ export function StatSummaryCards({ summary, workspaceCount }: StatSummaryCardsPr
 
         <Card size="sm">
           <CardContent className="space-y-1">
-            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-3.5 shrink-0" />
               Selesai
             </p>
-            <p className="text-xl font-semibold tabular-nums">
+            <p className="font-mono text-xl font-semibold tabular-nums">
               {formatAnalyticsCount(summary.done)}
             </p>
           </CardContent>
@@ -57,11 +57,11 @@ export function StatSummaryCards({ summary, workspaceCount }: StatSummaryCardsPr
 
         <Card size="sm">
           <CardContent className="space-y-1">
-            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <HugeiconsIcon icon={Alert02Icon} className="size-3.5 shrink-0" />
               Terlambat
             </p>
-            <p className="text-xl font-semibold tabular-nums">
+            <p className="font-mono text-xl font-semibold tabular-nums">
               {formatAnalyticsCount(summary.overdue)}
             </p>
           </CardContent>
@@ -69,11 +69,11 @@ export function StatSummaryCards({ summary, workspaceCount }: StatSummaryCardsPr
 
         <Card size="sm">
           <CardContent className="space-y-1">
-            <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <HugeiconsIcon icon={ChartColumnIcon} className="size-3.5 shrink-0" />
               Persentase Selesai
             </p>
-            <p className="text-xl font-semibold tabular-nums">{percent}%</p>
+            <p className="font-mono text-xl font-semibold tabular-nums">{percent}%</p>
             <div
               role="progressbar"
               aria-label={progressAriaLabel('Persentase selesai', percent)}
@@ -83,7 +83,7 @@ export function StatSummaryCards({ summary, workspaceCount }: StatSummaryCardsPr
               className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
             >
               <div
-                className="h-full rounded-full bg-primary transition-[width]"
+                className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-150"
                 style={{ width: `${percent}%` }}
               />
             </div>
