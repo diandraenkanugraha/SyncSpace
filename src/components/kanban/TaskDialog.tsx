@@ -233,17 +233,17 @@ function TaskForm({
       <form onSubmit={handleSave} className="space-y-4">
         <DialogHeader>
           <DialogTitle>{isEditing ? 'Detail Task' : 'Buat Task Baru'}</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-sm">
             {isEditing
               ? 'Perbarui informasi kartu task di bawah ini.'
               : 'Tambahkan task baru ke kolom board Kanban.'}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-3.5 py-2">
+        <div className="grid gap-4 py-2">
           {/* Judul Task */}
           <div className="grid gap-1.5">
-            <Label htmlFor="task-title">
+            <Label htmlFor="task-title" className="text-sm">
               Judul <span className="text-destructive">*</span>
             </Label>
             <Input
@@ -260,9 +260,9 @@ function TaskForm({
 
           {/* Status / Kolom */}
           <div className="grid gap-1.5">
-            <Label htmlFor="task-column">Status / Kolom</Label>
+            <Label htmlFor="task-column" className="text-sm">Status / Kolom</Label>
             <Select value={columnId} onValueChange={setColumnId} disabled={saving}>
-              <SelectTrigger id="task-column" className="w-full">
+              <SelectTrigger id="task-column" className="h-10! w-full">
                 <SelectValue placeholder="Pilih kolom" />
               </SelectTrigger>
               <SelectContent>
@@ -278,9 +278,9 @@ function TaskForm({
           {/* Prioritas & Assignee */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="grid gap-1.5">
-              <Label htmlFor="task-priority">Prioritas</Label>
+              <Label htmlFor="task-priority" className="text-sm">Prioritas</Label>
               <Select value={priority} onValueChange={setPriority} disabled={saving}>
-                <SelectTrigger id="task-priority" className="w-full">
+                <SelectTrigger id="task-priority" className="h-10! w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -294,9 +294,9 @@ function TaskForm({
             </div>
 
             <div className="grid gap-1.5">
-              <Label htmlFor="task-assignee">Assignee</Label>
+              <Label htmlFor="task-assignee" className="text-sm">Assignee</Label>
               <Select value={assigneeId} onValueChange={setAssigneeId} disabled={saving}>
-                <SelectTrigger id="task-assignee" className="w-full">
+                <SelectTrigger id="task-assignee" className="h-10! w-full">
                   <SelectValue placeholder="Pilih anggota" />
                 </SelectTrigger>
                 <SelectContent>
@@ -312,16 +312,17 @@ function TaskForm({
           </div>
 
           {/* Deadline WIB (Date & Time) */}
-          <div className="grid gap-2 rounded-lg border border-border p-3 bg-card/30">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="deadline-toggle" className="flex items-center gap-1.5 cursor-pointer text-xs font-medium">
-                <HugeiconsIcon icon={Calendar03Icon} className="size-3.5 text-muted-foreground" />
+          <div className="grid gap-2.5 rounded-lg border border-border p-3 bg-card/30">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor="deadline-toggle" className="flex items-center gap-1.5 cursor-pointer text-sm font-medium">
+                <HugeiconsIcon icon={Calendar03Icon} className="size-4 text-muted-foreground" />
                 Batas Waktu (Deadline WIB)
               </Label>
               <Button
                 type="button"
                 variant="ghost"
-                size="xs"
+                size="sm"
+                className="h-10"
                 onClick={() => {
                   if (hasDeadline) {
                     setHasDeadline(false);
@@ -344,7 +345,7 @@ function TaskForm({
                     onChange={(e) => setDueDateDate(e.target.value)}
                     disabled={saving}
                     required={hasDeadline}
-                    className="text-xs"
+                    className="h-10 text-sm"
                   />
                 </div>
                 <div>
@@ -353,7 +354,7 @@ function TaskForm({
                     value={dueDateTime}
                     onChange={(e) => setDueDateTime(e.target.value)}
                     disabled={saving}
-                    className="text-xs"
+                    className="h-10 text-sm"
                   />
                 </div>
               </div>
@@ -363,8 +364,8 @@ function TaskForm({
           {/* Label Selector */}
           {labels.length > 0 && (
             <div className="grid gap-1.5">
-              <Label className="text-xs">Label</Label>
-              <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1 rounded-md border border-border">
+              <Label className="text-sm">Label</Label>
+              <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-2 rounded-lg border border-border bg-card/30">
                 {labels.map((l) => {
                   const isSelected = selectedLabelIds.includes(l.id);
                   return (
@@ -373,10 +374,10 @@ function TaskForm({
                       type="button"
                       onClick={() => toggleLabel(l.id)}
                       className={cn(
-                        'inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs transition-colors border select-none text-foreground',
+                        'min-h-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs motion-safe:transition-colors border select-none text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                         isSelected
                           ? 'ring-1 ring-primary font-medium'
-                          : 'opacity-70 hover:opacity-100',
+                          : 'opacity-75 hover:opacity-100',
                       )}
                       style={{
                         backgroundColor: l.color ? `${l.color}25` : undefined,
@@ -384,7 +385,7 @@ function TaskForm({
                       }}
                     >
                       <span
-                        className="size-1.5 rounded-full"
+                        className="size-2 rounded-full shrink-0"
                         style={{ backgroundColor: l.color || '#888' }}
                       />
                       {l.name}
@@ -397,7 +398,7 @@ function TaskForm({
 
           {/* Deskripsi */}
           <div className="grid gap-1.5">
-            <Label htmlFor="task-desc">Deskripsi (Opsional)</Label>
+            <Label htmlFor="task-desc" className="text-sm">Deskripsi (Opsional)</Label>
             <Textarea
               id="task-desc"
               placeholder="Detail penjelasan atau instruksi task..."
@@ -407,11 +408,11 @@ function TaskForm({
               rows={3}
               disabled={saving}
             />
-            <p className="text-[10px] text-muted-foreground">Maksimal 2000 karakter.</p>
+            <p className="text-xs text-muted-foreground">Maksimal 2000 karakter.</p>
           </div>
         </div>
 
-        <DialogFooter className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 pt-2">
+        <DialogFooter className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 border-t border-border">
           <div>
             {canDelete && (
               <Button
@@ -420,24 +421,25 @@ function TaskForm({
                 size="sm"
                 onClick={() => setDeleteOpen(true)}
                 disabled={saving}
-                className="gap-1.5 w-full sm:w-auto"
+                className="h-10 gap-1.5 w-full sm:w-auto"
               >
-                <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
+                <HugeiconsIcon icon={Delete02Icon} className="size-4" />
                 Hapus Task
               </Button>
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={onClose}
               disabled={saving}
+              className="h-10"
             >
               Batal
             </Button>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving} className="h-10">
               {saving ? 'Menyimpan...' : isEditing ? 'Simpan' : 'Buat Task'}
             </Button>
           </div>
@@ -446,7 +448,7 @@ function TaskForm({
 
       {/* Komentar (US-E1): di luar <form> task agar tidak ada form bersarang */}
       {isEditing && task && (
-        <div className="mt-4">
+        <div className="mt-6 pt-2">
           <CommentSection
             key={task.id}
             taskId={task.id}
@@ -461,7 +463,7 @@ function TaskForm({
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="text-destructive">Hapus Task?</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-sm">
               Task &ldquo;{task?.title}&rdquo; akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.
             </DialogDescription>
           </DialogHeader>
@@ -471,6 +473,7 @@ function TaskForm({
               variant="outline"
               onClick={() => setDeleteOpen(false)}
               disabled={deleting}
+              className="h-10"
             >
               Batal
             </Button>
@@ -479,6 +482,7 @@ function TaskForm({
               variant="destructive"
               onClick={handleDelete}
               disabled={deleting}
+              className="h-10"
             >
               {deleting ? 'Menghapus...' : 'Ya, Hapus Task'}
             </Button>
@@ -503,7 +507,7 @@ export function TaskDialog({
 }: TaskDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg">
         {open && (
           <TaskForm
             key={task ? task.id : `new-${defaultColumnId ?? ''}`}

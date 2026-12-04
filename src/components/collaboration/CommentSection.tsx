@@ -170,8 +170,8 @@ export function CommentSection({ taskId, myRole, currentUserId }: CommentSection
   }
 
   return (
-    <section className="space-y-3 border-t border-border pt-4">
-      <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+    <section className="space-y-4 border-t border-border pt-5">
+      <h3 className="flex items-center gap-2 text-sm font-heading font-semibold text-foreground">
         <HugeiconsIcon icon={Comment01Icon} className="size-4" />
         Komentar ({comments.length})
       </h3>
@@ -182,14 +182,14 @@ export function CommentSection({ taskId, myRole, currentUserId }: CommentSection
           <Skeleton className="h-14 w-full rounded-lg" />
         </div>
       ) : loadFailed ? (
-        <div className="space-y-2 rounded-md border border-dashed border-border p-3 text-center">
-          <p className="text-xs text-muted-foreground">Komentar gagal dimuat.</p>
-          <Button type="button" variant="outline" size="sm" onClick={retryLoad}>
+        <div className="space-y-2 rounded-lg border border-dashed border-border p-4 text-center">
+          <p className="text-sm text-muted-foreground">Komentar gagal dimuat.</p>
+          <Button type="button" variant="outline" size="sm" className="h-10" onClick={retryLoad}>
             Coba lagi
           </Button>
         </div>
       ) : comments.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Belum ada komentar. Jadilah yang pertama berkomentar.
         </p>
       ) : (
@@ -202,11 +202,11 @@ export function CommentSection({ taskId, myRole, currentUserId }: CommentSection
             const edited = comment.updatedAt !== comment.createdAt;
 
             return (
-              <li key={comment.id} className="rounded-md border border-border bg-card/40 p-2.5">
+              <li key={comment.id} className="rounded-lg border border-border bg-card/40 p-3 space-y-1.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <span className="text-xs font-semibold">{comment.authorName}</span>
-                    <span className="ml-2 text-[10px] text-muted-foreground">
+                    <span className="text-sm font-medium text-foreground">{comment.authorName}</span>
+                    <span className="ml-2 text-xs text-muted-foreground">
                       {formatRelativeTime(comment.createdAt, new Date())}
                       {edited && ' (diedit)'}
                     </span>
@@ -219,13 +219,13 @@ export function CommentSection({ taskId, myRole, currentUserId }: CommentSection
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="size-10 text-muted-foreground"
+                          className="size-10 text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
                           onClick={() => startEdit(comment)}
                           title="Ubah komentar"
                           aria-label="Ubah komentar"
                           disabled={deletingId === comment.id}
                         >
-                          <HugeiconsIcon icon={Edit02Icon} className="size-3.5" />
+                          <HugeiconsIcon icon={Edit02Icon} className="size-4" />
                         </Button>
                       )}
                       {canDelete && (
@@ -233,13 +233,13 @@ export function CommentSection({ taskId, myRole, currentUserId }: CommentSection
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="size-10 text-destructive hover:text-destructive"
+                          className="size-10 text-destructive hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
                           onClick={() => void handleDelete(comment.id)}
                           title="Hapus komentar"
                           aria-label="Hapus komentar"
                           disabled={deletingId === comment.id}
                         >
-                          <HugeiconsIcon icon={Delete02Icon} className="size-3.5" />
+                          <HugeiconsIcon icon={Delete02Icon} className="size-4" />
                         </Button>
                       )}
                     </div>
@@ -261,6 +261,7 @@ export function CommentSection({ taskId, myRole, currentUserId }: CommentSection
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="h-10"
                         onClick={() => setEditingId(null)}
                         disabled={savingEdit}
                       >
@@ -269,6 +270,7 @@ export function CommentSection({ taskId, myRole, currentUserId }: CommentSection
                       <Button
                         type="button"
                         size="sm"
+                        className="h-10"
                         onClick={() => void handleUpdate(comment.id)}
                         disabled={savingEdit}
                       >
@@ -277,7 +279,7 @@ export function CommentSection({ taskId, myRole, currentUserId }: CommentSection
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground">
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
                     {comment.content}
                   </p>
                 )}
@@ -287,7 +289,7 @@ export function CommentSection({ taskId, myRole, currentUserId }: CommentSection
         </ul>
       )}
 
-      <form onSubmit={handleCreate} className="space-y-2">
+      <form onSubmit={handleCreate} className="space-y-2.5 pt-1">
         <Textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -298,10 +300,10 @@ export function CommentSection({ taskId, myRole, currentUserId }: CommentSection
           aria-label="Komentar baru"
         />
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-xs font-mono tabular-nums text-muted-foreground">
             {draft.length}/{CONTENT_MAX}
           </span>
-          <Button type="submit" size="sm" disabled={submitting || !draft.trim()}>
+          <Button type="submit" size="sm" className="h-10" disabled={submitting || !draft.trim()}>
             {submitting ? 'Mengirim...' : 'Kirim Komentar'}
           </Button>
         </div>

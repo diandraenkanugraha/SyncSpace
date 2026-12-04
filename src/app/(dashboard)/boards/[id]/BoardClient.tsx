@@ -471,20 +471,20 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
 
   if (loading) {
     return (
-      <main className="min-h-screen px-4 py-6 flex flex-col">
+      <main className="min-h-screen px-4 sm:px-6 py-6 flex flex-col">
         <div className="mx-auto w-full max-w-7xl space-y-4">
-          <Skeleton className="h-6 w-48" />
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-8 w-64" />
-            <div className="flex gap-2">
-              <Skeleton className="h-8 w-24" />
-              <Skeleton className="h-8 w-28" />
+          <Skeleton className="h-10 w-44" />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Skeleton className="h-8 w-56" />
+            <div className="flex flex-wrap gap-2">
+              <Skeleton className="h-10 w-24" />
+              <Skeleton className="h-10 w-28" />
             </div>
           </div>
           {/* Kolom skeleton */}
-          <div className="flex gap-4 overflow-x-auto pt-4">
+          <div className="flex gap-4 overflow-x-auto pt-2 pb-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="w-80 shrink-0 space-y-3 p-3 border rounded-xl">
+              <div key={i} className="min-w-72 w-72 sm:w-80 shrink-0 space-y-3 p-3 border border-border rounded-xl bg-card/60">
                 <Skeleton className="h-6 w-32" />
                 <Skeleton className="h-20 w-full" />
                 <Skeleton className="h-20 w-full" />
@@ -498,16 +498,16 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
 
   if (notFound || !boardData) {
     return (
-      <main className="min-h-screen px-4 py-8">
+      <main className="min-h-screen px-4 sm:px-6 py-8">
         <div className="mx-auto w-full max-w-xl text-center">
-          <Card className="p-8">
-            <h2 className="text-xl font-bold">Board Tidak Ditemukan</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
+          <Card className="p-8 space-y-4">
+            <h2 className="text-xl font-heading font-semibold">Board Tidak Ditemukan</h2>
+            <p className="text-sm text-muted-foreground">
               Papan Kanban tidak ditemukan atau Anda tidak memiliki akses ke ruang kerja ini.
             </p>
-            <div className="mt-6">
-              <Link href="/workspaces">
-                <Button variant="outline" className="gap-2">
+            <div className="pt-2">
+              <Link href="/workspaces" className="inline-flex">
+                <Button variant="outline" className="h-10 gap-2">
                   <HugeiconsIcon icon={ArrowLeft02Icon} className="size-4" />
                   Kembali ke Workspace
                 </Button>
@@ -530,43 +530,43 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
     >
       {/* Indikator halus saat move berlangsung */}
       {isMoving && (
-        <div className="fixed top-4 right-4 z-50 px-3 py-1.5 text-xs bg-primary/90 text-primary-foreground rounded shadow-lg animate-pulse">
+        <div className="fixed top-4 right-4 z-50 px-3 py-2 text-xs font-medium bg-primary text-primary-foreground rounded-lg shadow-lg motion-safe:animate-pulse">
           Menyimpan posisi...
         </div>
       )}
 
-      <main className="min-h-screen flex flex-col px-4 sm:px-6 py-6 overflow-hidden">
+      <main className="min-h-screen flex flex-col px-4 sm:px-6 py-6 overflow-x-hidden">
         <div className="mx-auto w-full max-w-7xl flex flex-col flex-1 gap-4">
           {/* Breadcrumb Navigasi */}
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <Link
               href={`/workspaces/${boardData.workspaceId}`}
-              className="hover:text-foreground flex items-center gap-1"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-1 -ml-1 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-colors"
             >
-              <HugeiconsIcon icon={ArrowLeft02Icon} className="size-3.5" />
+              <HugeiconsIcon icon={ArrowLeft02Icon} className="size-4 shrink-0" />
               Kembali ke Workspace
             </Link>
-            <span>/</span>
-            <span className="text-foreground font-medium truncate max-w-xs">
+            <span aria-hidden="true">/</span>
+            <span className="text-foreground font-medium truncate max-w-[200px] sm:max-w-xs">
               {boardData.board.name}
             </span>
           </div>
 
           {/* Header Board & Aksi */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-2">
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-                <HugeiconsIcon icon={KanbanIcon} className="size-6 text-primary" />
-                {boardData.board.name}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between pb-2">
+            <div className="min-w-0 space-y-1">
+              <h1 className="text-2xl font-heading font-semibold tracking-tight flex items-center gap-2 min-w-0">
+                <HugeiconsIcon icon={KanbanIcon} className="size-6 shrink-0 text-primary" />
+                <span className="truncate break-words">{boardData.board.name}</span>
               </h1>
               {boardData.board.description && (
-                <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl line-clamp-1">
+                <p className="text-sm text-muted-foreground max-w-2xl line-clamp-2">
                   {boardData.board.description}
                 </p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <ExportReportButton boardId={boardId} />
 
               {canManageLabels && (
@@ -574,9 +574,9 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
                   variant="outline"
                   size="sm"
                   onClick={() => setLabelManagerOpen(true)}
-                  className="gap-1.5"
+                  className="h-10 gap-1.5"
                 >
-                  <HugeiconsIcon icon={Tag01Icon} className="size-3.5" />
+                  <HugeiconsIcon icon={Tag01Icon} className="size-4" />
                   Kelola Label
                 </Button>
               )}
@@ -585,9 +585,9 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
                 <Button
                   size="sm"
                   onClick={() => setAddColumnOpen(true)}
-                  className="gap-1.5"
+                  className="h-10 gap-1.5"
                 >
-                  <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
+                  <HugeiconsIcon icon={Add01Icon} className="size-4" />
                   Tambah Kolom
                 </Button>
               )}
@@ -606,15 +606,15 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
           />
 
           {hasActiveFilter && (
-            <p className="text-xs text-muted-foreground" role="status">
+            <p className="text-sm text-muted-foreground" role="status">
               Urutan tidak dapat diubah saat filter aktif. Reset filter untuk memindahkan task.
             </p>
           )}
 
           {/* Kanban Board Container (Scroll Horizontal, min 360 px) */}
-          <div className="flex-1 overflow-x-auto pb-6 pt-1">
+          <div className="flex-1 overflow-x-auto pb-8 pt-1">
             {hasActiveFilter && filteredTaskCount === 0 && (
-              <div className="mb-3 rounded-lg border border-dashed border-border p-4 text-center">
+              <div className="mb-4 rounded-xl border border-dashed border-border bg-muted/20 p-6 text-center">
                 <p className="text-sm text-muted-foreground">
                   Tidak ada task yang cocok dengan filter.
                 </p>
@@ -629,21 +629,21 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
               </div>
             )}
             {sortedColumns.length === 0 ? (
-              <Card className="p-8 text-center max-w-md mx-auto my-8">
+              <Card className="p-8 text-center max-w-md mx-auto my-8 space-y-4">
                 <p className="text-sm text-muted-foreground">Papan board ini belum memiliki kolom.</p>
                 {canManageBoard && (
                   <Button
                     size="sm"
                     onClick={() => setAddColumnOpen(true)}
-                    className="mt-4 gap-1.5"
+                    className="h-10 gap-1.5"
                   >
-                    <HugeiconsIcon icon={Add01Icon} className="size-3.5" />
+                    <HugeiconsIcon icon={Add01Icon} className="size-4" />
                     Tambah Kolom Pertama
                   </Button>
                 )}
               </Card>
             ) : (
-              <div className="flex items-start gap-4 min-w-[360px] pb-2">
+              <div className="flex items-start gap-4 min-w-[360px] pb-3">
                 {filteredColumns.map((col) => (
                   <KanbanColumn
                     key={col.id}
@@ -660,11 +660,11 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
 
                 {/* Tombol Cepat Tambah Kolom di ujung board (jika canManageBoard) */}
                 {canManageBoard && (
-                  <div className="w-72 sm:w-80 shrink-0">
+                  <div className="min-w-72 w-72 sm:w-80 shrink-0">
                     <Button
                       variant="outline"
                       onClick={() => setAddColumnOpen(true)}
-                      className="w-full h-14 border-dashed text-muted-foreground hover:text-foreground gap-2"
+                      className="w-full h-14 border-dashed text-sm text-muted-foreground hover:text-foreground gap-2 motion-safe:transition-colors"
                     >
                       <HugeiconsIcon icon={Add01Icon} className="size-4" />
                       Tambah Kolom Baru
@@ -696,7 +696,7 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
             <form onSubmit={handleAddColumn}>
               <DialogHeader>
                 <DialogTitle>Tambah Kolom Baru</DialogTitle>
-                <DialogDescription>
+                <DialogDescription className="text-sm">
                   Kolom baru akan ditempatkan di posisi paling kanan board.
                 </DialogDescription>
               </DialogHeader>
@@ -727,7 +727,7 @@ export function BoardClient({ boardId, currentUserId }: BoardClientProps) {
                     disabled={creatingColumn}
                     className="rounded border-input text-primary focus:ring-ring size-4"
                   />
-                  <Label htmlFor="add-column-done" className="cursor-pointer text-xs">
+                  <Label htmlFor="add-column-done" className="cursor-pointer text-sm">
                     Tandai sebagai kolom selesai (is_done)
                   </Label>
                 </div>
